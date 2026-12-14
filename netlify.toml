@@ -1,0 +1,6 @@
+# Odd Word Out site settings for Netlify
+[build]
+  publish = "."
+
+[functions]
+  directory = "netlify/functions"
