@@ -1,0 +1,2882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Odd Word Out</title>
+<meta name="description" content="Odd Word Out (OWO): a hidden-role word party game. One of you doesn't know the word.">
+<meta name="theme-color" content="#FFF4E8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236C5CE7'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='900' font-size='24' text-anchor='middle' fill='white'%3EOWO%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root{
+    --bg:#FFF4E8; --card:#FFFFFF; --ink:#22223B; --muted:#7A7A92; --line:#EEE6DC;
+    --primary:#6C5CE7; --primary-dark:#5143C9; --coral:#FF6B6B; --mint:#20BF6B; --sun:#FDCB6E;
+    --radius:20px; --shadow:0 6px 24px rgba(60,40,20,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:Nunito,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink); background:var(--bg);
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(108,92,231,.10) 0 120px, transparent 121px),
+      radial-gradient(circle at 92% 22%, rgba(255,107,107,.10) 0 90px, transparent 91px),
+      radial-gradient(circle at 80% 95%, rgba(32,191,107,.10) 0 140px, transparent 141px);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
+  }
+  button,input{font:inherit;color:inherit}
+  .wrap{max-width:480px;margin:0 auto;padding:20px 16px calc(32px + env(safe-area-inset-bottom))}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-top:14px}
+  h2{font-size:18px;font-weight:900;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  label{display:block;font-weight:800;font-size:14px;margin:0 0 6px}
+  .muted{color:var(--muted);font-weight:700}
+  .small{font-size:13px}
+
+  /* Logo */
+  .brand{text-align:center;padding:18px 0 4px}
+  .logo{display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .tile{display:inline-block;padding:8px 14px;border-radius:14px;background:var(--ink);color:#fff;
+    font-weight:900;font-size:30px;letter-spacing:.5px;box-shadow:0 4px 0 rgba(0,0,0,.15);animation:drop .5s backwards}
+  .tile:nth-child(2){animation-delay:.08s}
+  .tile.odd{background:var(--coral);transform:rotate(7deg) translateY(4px);animation:dropOdd .6s .16s backwards}
+  .tag{margin:16px 0 0;font-weight:800;color:var(--muted)}
+  .owo{display:inline-block;background:var(--sun);color:var(--ink);border-radius:8px;padding:0 6px;font-weight:900}
+  @keyframes drop{from{transform:translateY(-14px);opacity:0}}
+  @keyframes dropOdd{from{transform:rotate(-10deg) translateY(-18px);opacity:0}}
+
+  /* Inputs and buttons */
+  .input{width:100%;border:2px solid var(--line);background:#FFFCF8;border-radius:14px;padding:12px 14px;font-size:17px;font-weight:800;outline:none;transition:border-color .15s}
+  .input:focus{border-color:var(--primary)}
+  .input.code{text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:22px}
+  .err{color:#D63031;font-weight:800;font-size:14px;min-height:0;margin-top:6px}
+  .err:empty{display:none}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:16px;padding:14px 16px;
+    font-weight:900;font-size:17px;cursor:pointer;background:var(--primary);color:#fff;box-shadow:0 4px 0 var(--primary-dark);
+    transition:transform .08s, box-shadow .08s, opacity .15s}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--primary-dark)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn.ghost{background:#F3EEFF;color:var(--primary);box-shadow:0 4px 0 #DCD3FF}
+  .btn.ghost:active{box-shadow:0 1px 0 #DCD3FF}
+  .btn.mint{background:var(--mint);box-shadow:0 4px 0 #17924F}
+  .btn.mint:active{box-shadow:0 1px 0 #17924F}
+  .btn.sm{width:auto;padding:8px 12px;font-size:14px;border-radius:12px}
+  .linkbtn{background:none;border:0;color:var(--primary);font-weight:800;cursor:pointer;padding:8px;text-decoration:underline;text-underline-offset:3px}
+  .row{display:flex;gap:10px;align-items:stretch}
+  .row > .input{flex:1}
+  .divider{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted);font-weight:800;font-size:13px}
+  .divider::before,.divider::after{content:"";flex:1;height:2px;background:var(--line);border-radius:2px}
+  .stack > * + *{margin-top:12px}
+
+  /* Emoji picker */
+  .emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+  .emo{aspect-ratio:1;border:2px solid transparent;background:#FFF8F0;border-radius:12px;font-size:22px;cursor:pointer;padding:0;transition:transform .1s}
+  .emo:active{transform:scale(.9)}
+  .emo.on{border-color:var(--primary);background:#F3EEFF}
+  .emo.none{font-size:12px;font-weight:900;color:var(--muted)}
+
+  /* Lobby */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mini{display:flex;align-items:center;gap:8px;font-weight:900;font-size:18px}
+  .mini .badge{background:var(--ink);color:#fff;border-radius:10px;padding:4px 8px;font-size:14px;letter-spacing:.5px}
+  .codecard{text-align:center}
+  .bigcode{font-size:44px;font-weight:900;letter-spacing:10px;margin:2px 0 12px;padding-left:10px}
+  .players{list-style:none;margin:0;padding:0}
+  .player{display:flex;align-items:center;gap:12px;padding:8px 4px;border-radius:14px}
+  .anim{animation:pop .35s cubic-bezier(.3,1.6,.6,1) backwards}
+  .player + .player{border-top:2px dashed var(--line);border-radius:0}
+  .player.off{opacity:.5}
+  .av{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:22px;color:#fff;font-weight:900;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+  .pname{font-weight:900;font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pill{font-size:12px;font-weight:900;border-radius:999px;padding:3px 8px;background:#F1ECE6;color:var(--muted);white-space:nowrap}
+  .pill.you{background:#E9FBF1;color:#17924F}
+  .pill.host{background:#FFF4D6;color:#B7791F}
+  .count{margin-left:auto;font-size:14px;color:var(--muted)}
+  .waiting{text-align:center;font-weight:800;color:var(--muted);padding:6px 0}
+  .dots::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.4s steps(4) infinite}
+  @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+  @keyframes pop{from{transform:scale(.85);opacity:0}}
+  .notice{background:#FFF4D6;color:#8A5A00;font-weight:800;font-size:14px;line-height:1.4}
+  .hint{text-align:center;font-size:13px;color:var(--muted);font-weight:700;margin-top:10px}
+
+  /* Overlay and toasts */
+  .overlay{position:fixed;inset:0;background:rgba(255,244,232,.92);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:50;padding:24px}
+  .overlay[hidden]{display:none}
+  .ovbox{text-align:center;max-width:340px}
+  .spinner{width:46px;height:46px;border-radius:50%;border:5px solid #E3DAFF;border-top-color:var(--primary);margin:0 auto 16px;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .ovtitle{font-weight:900;font-size:19px}
+  .ovsub{color:var(--muted);font-weight:700;margin-top:6px}
+  #toasts{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:60;pointer-events:none;padding:0 16px}
+  .toast{background:var(--ink);color:#fff;font-weight:800;padding:10px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:toast .25s ease-out;max-width:440px;text-align:center}
+  @keyframes toast{from{transform:translateY(12px);opacity:0}}
+  footer{text-align:center;color:var(--muted);font-size:12px;font-weight:700;margin-top:22px}
+  /* Game */
+  body.has-composer .wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+  .topactions{display:flex;align-items:center;gap:4px}
+  .iconbtn{background:#fff;border:0;border-radius:12px;width:38px;height:38px;font-size:18px;cursor:pointer;box-shadow:var(--shadow)}
+  .linkbtn.warn{color:#D63031}
+  .roundtag{font-weight:900;font-size:18px}
+  .banner{background:#EAF4FF;color:#1F5FA8;font-weight:800;font-size:14px;line-height:1.4}
+  .wordcard{text-align:center;position:relative;overflow:hidden}
+  .wordcard.imp{background:#FFF0F0}
+  .wordcard.crew{background:#F0FBF5}
+  .wordcard.hard{background:#F3EEFF}
+  .wc-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .rolepill{font-size:13px;font-weight:900;border-radius:999px;padding:5px 10px;background:#fff}
+  .imp .rolepill{color:#D63031} .crew .rolepill{color:#17924F} .hard .rolepill{color:var(--primary)}
+  .eye{background:#fff;border:0;border-radius:10px;padding:6px 10px;font-weight:900;font-size:13px;cursor:pointer;color:var(--muted)}
+  .wc-label{margin-top:10px;font-weight:800;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:1px}
+  .wc-word{font-size:36px;font-weight:900;margin:2px 0 4px;word-break:break-word;line-height:1.15}
+  .wc-word.hidden{letter-spacing:6px;color:#C9C2D9}
+  .wc-note{font-weight:700;color:var(--muted);font-size:14px}
+  .reveal .wordcard{padding:26px 18px}
+  .reveal .wordcard.flip{animation:flip .5s cubic-bezier(.3,1.4,.6,1) backwards}
+  .reveal .wc-word{font-size:44px}
+  @keyframes flip{from{transform:rotateX(70deg) scale(.9);opacity:0}}
+  .turncard{display:flex;align-items:center;gap:12px}
+  .turncard .who{flex:1;min-width:0;font-weight:900;font-size:17px}
+  .turncard .who small{display:block;font-size:13px;color:var(--muted);font-weight:800}
+  .turnbox.mine{background:#FFF8DB;box-shadow:0 0 0 3px var(--sun),var(--shadow);animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(253,203,110,.6),var(--shadow)}}
+  .timer{font-weight:900;font-size:26px;font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+  .tbar{height:6px;background:#F1ECE6;border-radius:6px;overflow:hidden;margin-top:12px}
+  .tbar > div{height:100%;background:var(--primary);border-radius:6px;transition:width .25s linear}
+  .order{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}
+  .order::-webkit-scrollbar{display:none}
+  .chip{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:58px;font-size:12px;font-weight:800;color:var(--muted)}
+  .chip .av{width:38px;height:38px;font-size:19px}
+  .chip.done{opacity:.45}
+  .chip.now .av{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--sun)}
+  .chip span{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rhead{font-weight:900;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:4px 0 8px}
+  .clues{list-style:none;margin:0;padding:0}
+  .clue{display:flex;align-items:center;gap:10px;padding:7px 0}
+  .clue + .clue{border-top:2px dashed var(--line)}
+  .clue .av{width:32px;height:32px;font-size:16px}
+  .clue .cn{font-weight:900;font-size:14px;width:76px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .clue .ct{font-weight:900;font-size:18px;flex:1;min-width:0;word-break:break-word}
+  .clue .ct.none{color:#B3ABC2;font-style:italic;font-size:15px}
+  .clue .ct.typing{color:var(--muted);font-size:15px}
+  .past{opacity:.8}
+  .past .clue .ct{font-size:16px}
+  .composer{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,244,232,.96);backdrop-filter:blur(6px);
+    border-top:2px solid var(--line);padding:10px 16px calc(12px + env(safe-area-inset-bottom))}
+  .composer[hidden]{display:none}
+  .composer .inner{max-width:480px;margin:0 auto}
+  .crow{display:flex;gap:8px}
+  .crow .input{flex:1}
+  .crow .btn{width:auto;padding:0 18px}
+  .cmeta{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;color:var(--muted);margin-top:6px}
+  .cmeta .go{color:#17924F}
+  .cerr{color:#D63031;font-weight:800;font-size:14px;margin-bottom:6px}
+  .cerr:empty{display:none}
+  .readyrow{margin-top:14px}
+  .watchers{font-size:13px;color:var(--muted);font-weight:700;text-align:center;margin-top:12px}
+  /* Stage 3: discussion, voting, results */
+  .wordcard.compact{padding:12px 16px}
+  .wordcard.compact .wc-word{font-size:26px}
+  .wordcard.compact .wc-note{display:none}
+  .wordcard.compact .wc-label{margin-top:6px}
+  .bigicon{font-size:30px;width:42px;text-align:center}
+  .vhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+  .vbtn{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:16px;border:2px solid var(--line);
+    background:#FFFCF8;cursor:pointer;font-weight:900;transition:transform .1s}
+  .vbtn:active{transform:scale(.95)}
+  .vbtn.on{border-color:var(--primary);background:#F3EEFF;box-shadow:0 0 0 3px rgba(108,92,231,.2)}
+  .vbtn:disabled{opacity:.5;cursor:not-allowed}
+  .vbtn .vn{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vbtn .chk{position:absolute;top:6px;right:8px;font-style:normal;background:var(--mint);color:#fff;border-radius:50%;width:20px;height:20px;font-size:12px;display:grid;place-items:center}
+  .chatlog{max-height:34vh;min-height:44px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px}
+  .msg{font-weight:700;font-size:15px;line-height:1.35;word-break:break-word}
+  .msg .mn{font-weight:900}
+  .ghostcard{background:#F4F1FA}
+  .pill.impp{background:#FFE3E3;color:#D63031}
+  .voters{display:flex;gap:3px;flex-wrap:wrap;flex:1}
+  .vchip{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;font-weight:900}
+  .kickcard{background:#FFF1E6;box-shadow:0 0 0 2px #FFB27A,var(--shadow)}
+  .kh{font-weight:900;display:flex;align-items:center;gap:8px}
+  .timer.sm{font-size:15px;min-width:0;margin-left:auto}
+  .full,.col{min-width:0}
+  @media (min-width:900px){
+    .wrap.wide{max-width:1000px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);column-gap:18px;align-items:start}
+    .wrap.wide > .full{grid-column:1/-1}
+    .chatlog{max-height:46vh}
+  }
+  /* the cannon scene (an SVG drawing; base styles = the final frame, ".play" animates into it) */
+  .scene{position:relative;overflow:hidden;border-radius:16px;margin-bottom:12px;background:#E4F5FF}
+  .scene svg{display:block;width:100%;height:auto}
+  .scene .pr,.scene .pb,.scene .dz,.scene .sunrays,.scene .flash,.scene .smoke circle,.scene .dust ellipse,.scene .bits ellipse,.scene .spark,.scene .shrug{transform-box:fill-box;transform-origin:center}
+  .scene .pb{transform-origin:50% 100%}
+  .scene .px{transform:translateX(181px)}
+  .scene .py{transform:translateY(132px)}
+  .scene .flash,.scene .smoke circle,.scene .dust ellipse,.scene .bits ellipse,.scene .spark,.scene .birds{opacity:0}
+  .scene .sunrays{animation:spinSlow 40s linear infinite}
+  .scene .c1{animation:drift 22s ease-in-out infinite alternate}
+  .scene .c2{animation:drift 30s ease-in-out infinite alternate-reverse}
+  .scene .dz{animation:spinDz 1.3s linear infinite}
+  .scene.play .px{animation:flyX 1.7s linear calc(.62s - var(--el, 0s)) both}
+  .scene.play .py{animation:flyY 1.7s calc(.62s - var(--el, 0s)) both}
+  .scene.play .pr{animation:spin3 1.7s linear calc(.62s - var(--el, 0s)) both}
+  .scene.play .pb{animation:bounce .6s ease-out calc(2.32s - var(--el, 0s)) both}
+  .scene.play .barrel{animation:recoil .6s ease-out calc(.6s - var(--el, 0s)) both}
+  .scene.play .bldg{animation:shake .3s linear calc(.6s - var(--el, 0s))}
+  .scene.play .flash{animation:flash .32s ease-out calc(.6s - var(--el, 0s)) both}
+  .scene.play .smoke .s1{animation:smoke 1.1s ease-out calc(.62s - var(--el, 0s)) both}
+  .scene.play .smoke .s2{animation:smoke 1.2s ease-out calc(.7s - var(--el, 0s)) both}
+  .scene.play .smoke .s3{animation:smoke 1.3s ease-out calc(.78s - var(--el, 0s)) both}
+  .scene.play .spark{animation:spark .15s linear calc(0s - var(--el, 0s)) 4}
+  .scene.play .birds{animation:birds 1.1s ease-in calc(.64s - var(--el, 0s)) both}
+  .scene.play .dust .d1{animation:dust .8s ease-out calc(2.32s - var(--el, 0s)) both}
+  .scene.play .dust .d2{animation:dust .9s ease-out calc(2.36s - var(--el, 0s)) both}
+  .scene.play .dust .d3{animation:dust .9s ease-out calc(2.36s - var(--el, 0s)) both}
+  .scene.play .bits .b1{animation:bit1 .7s ease-out calc(2.32s - var(--el, 0s)) both}
+  .scene.play .bits .b2{animation:bit2 .7s ease-out calc(2.32s - var(--el, 0s)) both}
+  .scene.play .bits .b3{animation:bit3 .75s ease-out calc(2.32s - var(--el, 0s)) both}
+  .scene.play .bits .b4{animation:bit4 .75s ease-out calc(2.32s - var(--el, 0s)) both}
+  .scene.play .dizzy{animation:fadeIn .3s calc(2.6s - var(--el, 0s)) both}
+  .scene.play .shrug{animation:bob 1s ease-in-out calc(0s - var(--el, 0s)) 2}
+  @keyframes spinSlow{to{transform:rotate(360deg)}}
+  @keyframes spinDz{to{transform:rotate(360deg)}}
+  @keyframes drift{to{transform:translateX(34px)}}
+  @keyframes flyX{0%{opacity:0;transform:translateX(0)}2%{opacity:1}100%{opacity:1;transform:translateX(181px)}}
+  @keyframes flyY{0%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.6,.4,1)}38%{transform:translateY(-28px);animation-timing-function:cubic-bezier(.55,0,.85,.45)}100%{transform:translateY(132px)}}
+  @keyframes spin3{from{transform:rotate(0)}to{transform:rotate(1080deg)}}
+  @keyframes bounce{0%{transform:none}8%{transform:scale(1.3,.65)}35%{transform:translateY(-16px) scale(.92,1.1)}62%{transform:translateY(0) scale(1.12,.88)}80%{transform:translateY(-4px) scale(1)}100%{transform:none}}
+  @keyframes recoil{0%{transform:translateX(0)}15%{transform:translateX(-8px)}100%{transform:translateX(0)}}
+  @keyframes shake{25%{transform:translate(1.2px,-1px)}50%{transform:translate(-1.2px,1px)}75%{transform:translate(1px,0)}}
+  @keyframes flash{0%{opacity:1;transform:scale(.3)}40%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:scale(1.6)}}
+  @keyframes smoke{0%{opacity:.95;transform:translate(0,0) scale(.4)}100%{opacity:0;transform:translate(16px,-14px) scale(2.3)}}
+  @keyframes spark{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.8)}}
+  @keyframes birds{0%{opacity:1;transform:translate(0,0)}20%{transform:translate(6px,-10px)}100%{opacity:0;transform:translate(80px,-90px)}}
+  @keyframes dust{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(2.3)}}
+  @keyframes bit1{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(-28px,-22px) rotate(-120deg)}}
+  @keyframes bit2{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(26px,-26px) rotate(140deg)}}
+  @keyframes bit3{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(-14px,-32px) rotate(90deg)}}
+  @keyframes bit4{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(34px,-12px) rotate(-90deg)}}
+  @keyframes fadeIn{from{opacity:0}}
+  @keyframes bob{50%{transform:translateY(-10px) rotate(-8deg)}}
+  .rtitle{justify-content:center;text-align:center;font-size:22px;margin-bottom:4px}
+  .rsub{text-align:center;font-weight:800;margin:0}
+  .rtitle.play,.rsub.play{animation:fadeUp .5s calc(1.3s - var(--el, 0s)) backwards}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}}
+  /* Stage 4: last guess, end screen, scores */
+  .guessbox{background:#FFF8DB;box-shadow:0 0 0 3px var(--sun),var(--shadow);text-align:center}
+  .guessbox .big{font-size:34px}
+  .winner{text-align:center;padding:22px 18px}
+  .winner.crew{background:linear-gradient(160deg,#E9FBF1,#F7FFFA)}
+  .winner.imp{background:linear-gradient(160deg,#FFE9E9,#FFF7F7)}
+  .winner .trophy{font-size:56px;animation:pop .6s cubic-bezier(.3,1.6,.6,1) backwards}
+  .winner h2{justify-content:center;font-size:28px;margin:6px 0 4px}
+  .winner .why{font-weight:800;color:var(--muted)}
+  .winner .me{display:inline-block;margin-top:12px;font-weight:900;border-radius:999px;padding:6px 14px;background:#fff;box-shadow:var(--shadow)}
+  .pairs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+  .pairbox{flex:1;min-width:130px;border-radius:16px;padding:12px;text-align:center;background:#F0FBF5}
+  .pairbox.imp{background:#FFF0F0}
+  .pairbox .wc-word{font-size:24px}
+  .pairbox .who{font-size:13px;font-weight:800;color:var(--muted)}
+  .rolerow .ct{font-size:16px}
+  .tag{font-size:12px;font-weight:900;color:var(--muted)}
+  .replay .rnd + .rnd{margin-top:14px;padding-top:12px;border-top:2px solid var(--line)}
+  .vline{font-weight:800;font-size:14px;margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .score{display:flex;align-items:center;gap:10px;padding:7px 0}
+  .score + .score{border-top:2px dashed var(--line)}
+  .score .rank{width:26px;text-align:center;font-weight:900;font-size:18px}
+  .score .av{width:34px;height:34px;font-size:17px}
+  .score .sn{flex:1;font-weight:900;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .score .pts{font-weight:900;font-size:20px;min-width:34px;text-align:right}
+  .plus{font-size:12px;font-weight:900;color:#17924F;background:#E9FBF1;border-radius:999px;padding:2px 7px}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+  #confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  /* Stage 5: settings */
+  .srow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0}
+  .srow + .srow{border-top:2px dashed var(--line)}
+  .srow b{font-weight:900;font-size:15px}
+  .srow small{display:block;color:var(--muted);font-weight:700;font-size:12px;margin-top:1px}
+  .seg{display:flex;background:#F1ECE6;border-radius:12px;padding:3px;gap:2px;flex:none}
+  .seg button{border:0;background:none;border-radius:9px;padding:7px 10px;font-weight:900;font-size:13px;cursor:pointer;color:var(--muted)}
+  .seg button.on{background:#fff;color:var(--primary);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  .seg button:disabled{cursor:not-allowed;opacity:.45}
+  .seg button.on:disabled{opacity:1}
+  .stepper{display:flex;align-items:center;gap:6px;flex:none}
+  .stepper button{width:34px;height:34px;border-radius:10px;border:0;background:#F3EEFF;color:var(--primary);font-weight:900;font-size:18px;cursor:pointer}
+  .stepper button:disabled{opacity:.35;cursor:not-allowed}
+  .stepper span{min-width:56px;text-align:center;font-weight:900}
+  .tgl{width:50px;height:30px;border-radius:999px;border:0;background:#DDD5CB;position:relative;cursor:pointer;flex:none;transition:background .15s}
+  .tgl span{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .tgl.on{background:var(--mint)}
+  .tgl.on span{left:24px}
+  .tgl:disabled{cursor:not-allowed;opacity:.6}
+  .cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip2{border:2px solid var(--line);background:#FFFCF8;border-radius:999px;padding:6px 11px;font-weight:900;font-size:13px;cursor:pointer;color:var(--muted)}
+  .chip2.on{border-color:var(--primary);background:#F3EEFF;color:var(--primary)}
+  .chip2:disabled{cursor:default}
+  .cw{display:inline-flex;align-items:center;gap:6px;background:#F3EEFF;color:var(--ink);border-radius:999px;padding:5px 6px 5px 11px;font-weight:900;font-size:13px;margin:8px 6px 0 0}
+  .cw.pending{background:#FFF8DB}
+  .cw button{border:0;background:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;font-weight:900;color:var(--muted);padding:0}
+  .cw .st{font-size:11px;color:var(--muted)}
+  details.settings summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-weight:900;font-size:18px}
+  details.settings summary::-webkit-details-marker{display:none}
+  details.settings summary .chev{margin-left:auto;transition:transform .2s;color:var(--muted)}
+  details.settings[open] summary .chev{transform:rotate(90deg)}
+  .sumline{font-size:13px;color:var(--muted);font-weight:700;margin-top:4px}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="overlay" class="overlay" hidden><div class="ovbox"><div class="spinner" id="ovSpin"></div><div class="ovtitle" id="ovTitle"></div><div class="ovsub" id="ovSub"></div><div id="ovActions"></div></div></div>
+<div id="toasts"></div>
+<div id="composer" class="composer" hidden><div class="inner">
+  <div class="cerr" id="cErr"></div>
+  <form class="crow" id="cForm" autocomplete="off" onsubmit="event.preventDefault(); sendFromComposer();">
+    <input id="cInput" class="input" maxlength="50" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" oninput="onDraft()">
+    <button id="cSend" class="btn" type="submit">Send</button>
+  </form>
+  <div class="cmeta"><span id="cHint"></span><span id="cCount"></span></div>
+</div></div>
+
+<script>
+"use strict";
+/* ===================== Odd Word Out (OWO), Stage 1: lobby ===================== */
+
+const PEER_PREFIX = "owo-room-";
+const MIN_PLAYERS = 3, MAX_PLAYERS = 12;
+const DISCONNECT_REMOVE_MS = 60000;   // a dropped player keeps their seat this long
+const SILENCE_MS = 10000;             // no messages for this long = connection lost
+const PING_MS = 3000;
+const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ"; // no I, L, O (easy to misread)
+const COLORS = ["#E8505B","#2E86DE","#27AE60","#F39C12","#8854D0","#16A085","#E84393","#D4AC0D","#546E7A","#00A8CC","#8D6E63","#5F27CD"];
+const EMOJIS = ["🐸","🦊","🐼","🐙","🦄","🐝","🐢","🦖","👻","🤖","👽","🎃","🍕","🌮","🍩","🍉","⚡","🔥","🌈","⭐","🎲","🎧","🛸"];
+const PEER_OPTS = { debug: 0 };
+const REVEAL_MS = 15000;      // time to read your secret word before round 1
+const LOCK_MS = 3000;         // "locking in" countdown once everyone has voted
+const RESULT_MS = 6500;       // result screen (with the cannon) before the next round
+const KICK_MS = 20000;        // how long a vote to kick stays open
+const GUESS_MS = 15000;       // last-chance guess at the real word
+const TURN_GRACE_MS = 800;    // a clue that arrives just after the buzzer still counts
+
+/* ===================== word list =====================
+   One line per real word:  Real word | category hint | associated hint | associated hint | (optional) other spellings
+   A line starting with * is a Hard word (trickier or more niche). Everything else is Easy.
+   Imposters get one of the hints. Hardcore only uses the two associated hints (they look like normal words).
+   Hints connect to the word without pointing at it instantly. */
+const WORD_DATA = {
+"Food & Drink": `
+Pizza|Italian food|Slice|Cheese
+Sushi|Japanese food|Rice|Raw
+Taco|Mexican food|Shell|Spicy
+Burger|Fast food|Bun|Grill|hamburger
+Pancake|Breakfast|Syrup|Flip|pancakes
+Ice cream|Dessert|Cone|Scoop|icecream
+Popcorn|Snack|Movie|Butter
+Chocolate|Sweet|Bar|Melt
+Coffee|Drink|Mug|Bean
+Spaghetti|Pasta|Noodle|Fork
+Banana|Fruit|Peel|Yellow
+Apple|Fruit|Core|Pie
+Watermelon|Fruit|Seed|Summer
+Sandwich|Lunch|Bread|Layer
+Cereal|Breakfast|Bowl|Milk
+Donut|Pastry|Glaze|Hole|doughnut
+Cookie|Baked good|Jar|Crumb
+Soup|Meal|Spoon|Hot
+Steak|Meat|Grill|Knife
+French fries|Side dish|Salt|Crispy|fries
+Popsicle|Frozen treat|Stick|Drip
+Cheese|Dairy|Mouse|Melt
+Lemonade|Drink|Sour|Stand
+Birthday cake|Dessert|Candle|Party|cake
+Hot dog|Fast food|Mustard|Ballpark|hotdog
+Egg|Breakfast|Shell|Crack|eggs
+Smoothie|Drink|Blender|Fruit
+Burrito|Mexican food|Wrap|Beans
+*Croissant|Pastry|Flaky|Butter
+*Guacamole|Dip|Green|Chips
+*Ramen|Noodle soup|Broth|Chopsticks
+*Sriracha|Hot sauce|Spicy|Rooster
+*Lasagna|Pasta dish|Layers|Oven
+*Pretzel|Snack|Twist|Salt
+*Macaron|French dessert|Colorful|Almond
+`,
+"Animals": `
+Dog|Pet|Bark|Leash
+Cat|Pet|Whiskers|Nap
+Lion|Wild cat|Mane|Roar
+Elephant|Big animal|Trunk|Memory
+Penguin|Bird|Ice|Waddle
+Shark|Sea creature|Fin|Teeth
+Dolphin|Sea creature|Smart|Splash
+Monkey|Jungle animal|Banana|Swing
+Giraffe|Safari animal|Tall|Spots
+Snake|Reptile|Hiss|Slither
+Frog|Amphibian|Pond|Jump
+Horse|Farm animal|Saddle|Ride
+Cow|Farm animal|Milk|Field
+Pig|Farm animal|Mud|Pink
+Chicken|Farm animal|Feather|Egg
+Owl|Bird|Night|Wise
+Bee|Insect|Buzz|Flower
+Butterfly|Insect|Wings|Colorful
+Spider|Bug|Web|Eight
+Bear|Forest animal|Hibernate|Claws
+Wolf|Wild animal|Howl|Pack
+Kangaroo|Australian animal|Pouch|Hop
+Turtle|Reptile|Shell|Slow
+Octopus|Sea creature|Ink|Arms
+Panda|Endangered animal|Black and white|Lazy
+Rabbit|Pet|Carrot|Ears|bunny
+Flamingo|Bird|Pink|One leg
+Jellyfish|Sea creature|Sting|Clear
+Peacock|Bird|Feathers|Show-off
+Raccoon|Night animal|Mask|Trash
+*Platypus|Strange animal|Duck bill|Eggs
+*Sloth|Rainforest animal|Slow|Hanging
+*Chameleon|Reptile|Camouflage|Tongue
+*Hedgehog|Small mammal|Spikes|Curl up
+*Narwhal|Sea creature|Horn|Arctic
+`,
+"Places": `
+Beach|Vacation spot|Sand|Waves
+Airport|Travel|Gate|Luggage
+Hospital|Building|Nurse|Emergency
+School|Building|Teacher|Bell
+Library|Building|Quiet|Books
+Zoo|Attraction|Cages|Animals
+Movie theater|Entertainment|Popcorn|Screen|cinema
+Gym|Building|Weights|Sweat
+Mall|Shopping|Escalator|Stores
+Restaurant|Business|Menu|Waiter
+Space|Sky|Stars|Rocket
+Castle|Building|King|Tower
+Desert|Landscape|Hot|Dry
+Jungle|Landscape|Vines|Humid
+Volcano|Mountain|Hot|Explode
+Farm|Countryside|Barn|Tractor
+Hotel|Building|Room|Lobby
+Casino|Entertainment|Gamble|Vegas
+Prison|Building|Bars|Guard|jail
+Church|Building|Wedding|Sunday
+Amusement park|Attraction|Rides|Tickets|theme park
+Museum|Attraction|Art|Exhibit
+Bank|Business|Money|Vault
+Campsite|Outdoors|Tent|Fire|camping
+Gas station|Stop|Pump|Snacks
+Lighthouse|Building|Coast|Beam
+Aquarium|Attraction|Tanks|Sharks
+Haunted house|Attraction|Ghosts|Scary
+Treehouse|Hideout|Ladder|Backyard
+Waterpark|Attraction|Slides|Splash
+*Igloo|Shelter|Ice|Arctic
+*Laundromat|Business|Washing|Quarters
+*Observatory|Building|Telescope|Stars
+*Graveyard|Spooky place|Tombstones|Night|cemetery
+`,
+"Everyday Things": `
+Phone|Device|Screen|Charger
+Toothbrush|Bathroom item|Bristles|Morning
+Umbrella|Accessory|Rain|Fold
+Mirror|Furniture|Reflection|Glass
+Pillow|Bedroom|Soft|Sleep
+Backpack|Bag|Straps|School
+Keys|Small item|Lock|Pocket|key
+Clock|Device|Time|Ticking
+Television|Device|Remote|Channel|tv
+Candle|Decoration|Wax|Flame
+Shoes|Clothing|Laces|Feet|shoe
+Glasses|Accessory|Lenses|See
+Wallet|Accessory|Cash|Pocket
+Refrigerator|Appliance|Cold|Kitchen|fridge
+Scissors|Tool|Cut|Sharp
+Ladder|Tool|Climb|Steps
+Hammer|Tool|Nail|Hit
+Camera|Device|Photo|Flash
+Headphones|Device|Music|Ears
+Laptop|Device|Keyboard|Work
+Car|Vehicle|Wheels|Drive
+Bicycle|Vehicle|Pedal|Wheels|bike
+Blanket|Bedroom|Warm|Cozy
+Trash can|Container|Garbage|Smell|trash,bin
+Lightbulb|Object|Idea|Bright|light bulb
+Toaster|Kitchen appliance|Bread|Pop up
+Doorbell|House item|Ring|Visitor
+Hair dryer|Bathroom item|Hot air|Loud
+Vacuum|Cleaning machine|Dust|Loud
+Flashlight|Tool|Dark|Batteries
+*Stapler|Office supply|Paper|Click
+*Remote control|Device|Buttons|Couch|remote
+*Plunger|Bathroom tool|Toilet|Clog
+`,
+"Jobs": `
+Firefighter|Emergency worker|Hose|Helmet
+Doctor|Medical job|Stethoscope|Patient
+Teacher|School job|Classroom|Grades
+Police officer|Emergency worker|Badge|Siren|cop,police
+Chef|Food job|Kitchen|Recipe
+Dentist|Medical job|Teeth|Drill
+Pilot|Travel job|Cockpit|Sky
+Astronaut|Job|Space|Helmet
+Farmer|Outdoor job|Tractor|Crops
+Mail carrier|Delivery job|Letters|Packages|mailman,postman
+Lifeguard|Summer job|Pool|Whistle
+Plumber|Repair job|Pipes|Leak
+Mechanic|Repair job|Cars|Wrench
+Lawyer|Legal job|Court|Suit
+Barber|Job|Haircut|Razor
+Cashier|Store job|Register|Receipt
+Clown|Performer|Red nose|Circus
+Magician|Performer|Tricks|Rabbit
+Construction worker|Job|Hard hat|Crane
+Vet|Animal job|Animals|Pets|veterinarian
+Babysitter|Childcare|Kids|Bedtime
+Bus driver|Driving job|Route|Stops
+*Architect|Design job|Blueprints|Buildings
+*Pharmacist|Medical job|Pills|Prescription
+*Surgeon|Medical job|Scalpel|Operation
+*Detective|Job|Clues|Mystery
+*Librarian|Job|Books|Quiet
+*Zookeeper|Animal job|Feeding|Cages
+*Referee|Sports job|Whistle|Fouls
+*Locksmith|Job|Keys|Locked out
+*Florist|Job|Flowers|Bouquet
+`,
+"School": `
+Homework|Schoolwork|Due date|Late night
+Cafeteria|School room|Lunch|Trays
+Prom|School dance|Tuxedo|Corsage
+Detention|Punishment|After school|Principal
+Recess|School break|Playground|Swings
+Principal|School boss|Office|Announcements
+Locker|School item|Combination|Hallway
+Field trip|School outing|Bus|Permission slip
+School bus|Vehicle|Yellow|Morning
+Report card|School paper|Grades|Parents
+Pencil|School supply|Sharpen|Lead
+Eraser|School supply|Pink|Mistakes
+Calculator|School tool|Math|Buttons
+Gym class|School subject|Dodgeball|Sneakers
+Graduation|Ceremony|Cap|Diploma
+Yearbook|School book|Photos|Signatures
+Spelling bee|Competition|Letters|Stage
+Science fair|School event|Volcano|Poster
+Pop quiz|Test|Surprise|Teacher
+Substitute teacher|School worker|Chaos|Temporary
+Math|School subject|Numbers|Equations
+*Algebra|Math|Equations|X and Y
+*Valedictorian|Student|Speech|Top grades
+*Homecoming|School event|Football|Crown
+*Pep rally|School event|Cheerleaders|Gym
+*Group project|Assignment|Teamwork|Slacker
+*Snow day|School closing|Winter|Cancelled
+*Hall pass|Permission|Bathroom|Hallway
+*Fire drill|Practice|Alarm|Lining up
+*Dress code|School rule|Clothes|Uniform
+`,
+"Holidays & Events": `
+Halloween|Holiday|Costumes|Candy
+Christmas|Holiday|Presents|Tree
+Thanksgiving|Holiday|Turkey|Pie
+Easter|Holiday|Eggs|Bunny
+Valentine's Day|Holiday|Hearts|Roses|valentines,valentine
+New Year's Eve|Holiday|Countdown|Midnight|new years,new year
+Fourth of July|Holiday|Fireworks|Flags|july 4th,independence day
+Birthday party|Celebration|Balloons|Presents
+Wedding|Celebration|Rings|Dress
+Super Bowl|Sports event|Football|Halftime show|superbowl
+Sleepover|Party|Pajamas|Sleeping bags
+Baby shower|Party|Gifts|Diapers
+Hanukkah|Holiday|Candles|Eight nights|chanukah
+St. Patrick's Day|Holiday|Green|Pinch|st patricks,saint patricks day
+April Fools' Day|Holiday|Pranks|Jokes|april fools
+Mother's Day|Holiday|Flowers|Breakfast in bed|mothers day
+Black Friday|Shopping day|Sales|Crowds
+Spring break|Vacation|Beach|Party
+Summer camp|Vacation|Cabins|Campfire
+*Diwali|Festival|Lights|Lamps
+*Lunar New Year|Holiday|Red envelopes|Dragon dance|chinese new year
+*Family reunion|Gathering|Relatives|Picnic
+*Garage sale|Event|Bargains|Driveway|yard sale
+*Talent show|Event|Stage|Judges
+*Earth Day|Holiday|Recycling|Trees
+*Groundhog Day|Holiday|Shadow|February
+*Cinco de Mayo|Holiday|Fiesta|Celebration
+*Mardi Gras|Festival|Beads|Parade
+*Oscars|Award show|Red carpet|Statue|academy awards
+*Bake sale|Fundraiser|Cookies|Table
+`,
+"Sports & Games": `
+Soccer|Sport|Goal|Kick
+Basketball|Sport|Hoop|Dribble
+Football|Sport|Helmet|Tackle
+Baseball|Sport|Bat|Diamond
+Tennis|Sport|Racket|Net
+Golf|Sport|Club|Hole
+Hockey|Sport|Ice|Stick
+Swimming|Sport|Pool|Lap|swim
+Boxing|Sport|Gloves|Ring|boxer
+Bowling|Sport|Pins|Strike
+Volleyball|Sport|Spike|Beach
+Skateboarding|Sport|Tricks|Ramp|skateboard
+Surfing|Sport|Wave|Board|surf
+Skiing|Winter sport|Snow|Slope|ski
+Chess|Board game|King|Strategy
+Monopoly|Board game|Money|Property
+Poker|Card game|Bluff|Chips
+Hide and seek|Kids game|Count|Hiding
+Tag|Playground game|Chase|Run
+Darts|Pub game|Target|Throw|dart
+Wrestling|Sport|Pin|Mat|wrestler
+Karate|Martial art|Belt|Kick
+Uno|Card game|Colors|Draw
+Jenga|Party game|Tower|Wobble
+Olympics|Sports event|Medal|Gold|olympic
+Rock climbing|Sport|Rope|Wall
+Scrabble|Board game|Letters|Tiles
+Twister|Party game|Spinner|Colors
+Dodgeball|Gym game|Throw|Duck
+*Fencing|Olympic sport|Sword|Mask
+*Curling|Winter sport|Broom|Ice
+*Lacrosse|Sport|Stick|Net
+*Sumo|Wrestling style|Japan|Heavy
+`,
+"Gaming": `
+Minecraft|Video game|Blocks|Pickaxe
+Fortnite|Video game|Building|Storm|fortnight
+Call of Duty|Video game|Soldier|Sniper|cod
+GTA|Video game|Cars|Crime|grand theft auto
+Mario Kart|Video game|Racing|Shell|mariokart
+Pokémon|Video game|Catch|Trainer|pokemon
+Roblox|Video game|Avatar|Kids
+Among Us|Video game|Space|Traitor
+Tetris|Video game|Blocks|Falling
+Pac-Man|Video game|Ghosts|Maze|pacman
+Zelda|Video game|Sword|Princess
+Animal Crossing|Video game|Island|Villagers
+FIFA|Video game|Soccer|Teams|ea fc
+Rocket League|Video game|Cars|Ball
+Super Mario|Video game|Plumber|Mushroom|mario
+Clash Royale|Mobile game|Cards|Tower
+Angry Birds|Mobile game|Slingshot|Pigs
+Subway Surfers|Mobile game|Train|Running
+Candy Crush|Mobile game|Match|Sweet
+Super Smash Bros|Video game|Fighting|Nintendo|smash
+Wii Sports|Video game|Bowling|Tennis|wii
+Halo|Video game|Aliens|Soldier
+The Sims|Video game|Life|House|sims
+Overwatch|Video game|Heroes|Team
+Apex Legends|Video game|Battle royale|Squad|apex
+*Sonic|Video game|Fast|Rings|sonic the hedgehog
+*Donkey Kong|Video game|Barrels|Gorilla
+*Pong|Arcade game|Paddles|Retro
+*Flappy Bird|Mobile game|Pipes|Tap
+*Geometry Dash|Mobile game|Jumping|Spikes
+*Valorant|Video game|Agents|Shooter
+*Fall Guys|Video game|Obstacles|Jelly beans
+*Stardew Valley|Video game|Farming|Cozy
+`,
+"Movies & TV": `
+Star Wars|Movie series|Space|Laser
+Frozen|Disney movie|Snow|Princess
+Titanic|Movie|Ship|Sinking
+Shrek|Animated movie|Green|Swamp
+SpongeBob|Cartoon|Ocean|Yellow
+The Simpsons|Cartoon|Yellow|Family|simpsons
+Jurassic Park|Movie|Dinosaur|Island
+Toy Story|Pixar movie|Cowboy|Plastic
+Lion King|Disney movie|Africa|Pride
+Avengers|Superhero movie|Team|Hammer
+Squid Game|TV show|Survival|Money
+Stranger Things|TV show|Eighties|Monster
+Pirates of the Caribbean|Movie series|Ship|Treasure
+Scooby-Doo|Cartoon|Dog|Mystery|scooby
+Finding Nemo|Pixar movie|Fish|Ocean|nemo
+Home Alone|Christmas movie|Burglars|Traps
+Cars|Pixar movie|Racing|Lightning
+Moana|Disney movie|Ocean|Island
+Inside Out|Pixar movie|Emotions|Memories
+Kung Fu Panda|Animated movie|Martial arts|Noodles
+Coco|Pixar movie|Guitar|Afterlife
+Encanto|Disney movie|Family|Magic
+Friends|TV show|Coffee shop|Couch
+*Rocky|Movie|Boxing|Stairs
+*The Office|TV show|Paper|Boss
+*Ghostbusters|Movie|Ghosts|Slime
+*Back to the Future|Movie|Time travel|Clock tower
+*The Matrix|Movie|Code|Sunglasses|matrix
+*Indiana Jones|Movie|Whip|Treasure
+*The Wizard of Oz|Movie|Tornado|Ruby slippers|wizard of oz
+*Wednesday|TV show|Goth|Boarding school
+*Game of Thrones|TV show|Dragons|Winter
+`,
+"Music": `
+Piano|Instrument|Keys|Black and white
+Guitar|Instrument|Strings|Strum
+Drums|Instrument|Sticks|Loud|drum
+Violin|Instrument|Bow|Strings
+Trumpet|Instrument|Brass|Loud
+Microphone|Device|Singing|Stage|mic
+Concert|Event|Crowd|Stage
+Rap|Music genre|Rhymes|Beats
+Karaoke|Party activity|Singing|Lyrics
+DJ|Party job|Turntables|Mix|dee jay
+Choir|Group|Singing|Robes
+Lullaby|Song|Baby|Sleep
+Boy band|Music group|Fans|Dancing
+Taylor Swift|Singer|Tour|Breakup
+Michael Jackson|Singer|Moonwalk|Glove
+Beyoncé|Singer|Queen|Lemonade|beyonce
+The Beatles|Band|British|Sixties|beatles
+Justin Bieber|Singer|Canadian|Baby|bieber
+Drake|Rapper|Toronto|Owl
+*Saxophone|Instrument|Jazz|Brass|sax
+*Harmonica|Instrument|Blow|Pocket
+*Accordion|Instrument|Squeeze|Polka
+*Ukulele|Instrument|Hawaii|Tiny guitar
+*Bagpipes|Instrument|Scotland|Kilt
+*Mozart|Composer|Classical|Genius
+*Opera|Music style|High notes|Theater
+*Jazz|Music genre|Saxophone|Smooth
+*Orchestra|Music group|Conductor|Symphony
+*Vinyl record|Music format|Spin|Old school|vinyl,record
+*Eminem|Rapper|Detroit|Fast
+*Ed Sheeran|Singer|Ginger|Guitar|sheeran
+*Country music|Genre|Cowboy|Trucks|country
+`,
+"Pop Culture": `
+Spider-Man|Superhero|Web|New York|spiderman
+Batman|Superhero|Bat|Rich
+Superman|Superhero|Cape|Flying
+Hulk|Superhero|Green|Angry
+Iron Man|Superhero|Armor|Billionaire|ironman
+Darth Vader|Movie villain|Breathing|Helmet|vader
+Harry Potter|Book series|Wizard|Glasses
+Hunger Games|Book series|Arrow|Arena
+Barbie|Doll|Pink|Fashion
+Mickey Mouse|Cartoon character|Ears|Gloves|mickey
+Grinch|Christmas character|Green|Grumpy
+Minions|Animated characters|Yellow|Banana|minion
+Hello Kitty|Cartoon character|Bow|Cute
+Sherlock Holmes|Detective|Magnifying glass|London|sherlock
+Mona Lisa|Painting|Smile|Museum
+Michael Jordan|Athlete|Basketball|Sneakers
+Albert Einstein|Scientist|Genius|Hair|einstein
+Elvis Presley|Singer|Rock and roll|Hips|elvis
+Cinderella|Princess|Slipper|Midnight
+*Wonder Woman|Superhero|Lasso|Warrior
+*Captain America|Superhero|Shield|Soldier
+*Wolverine|Superhero|Claws|Mutant
+*Waldo|Book character|Stripes|Hidden|wheres waldo
+*Garfield|Cartoon cat|Lasagna|Lazy
+*Kermit|Puppet|Frog|Green
+*Tarzan|Jungle hero|Vines|Yell
+*Willy Wonka|Movie character|Chocolate|Factory
+*Bob Ross|TV painter|Happy trees|Paintbrush
+*Gordon Ramsay|Celebrity chef|Yelling|Kitchen
+*Pinocchio|Puppet|Nose|Lying
+`,
+"Internet & Social Media": `
+TikTok|App|Dances|Short videos|tik tok
+YouTube|Website|Videos|Subscribe
+Instagram|App|Photos|Stories
+Snapchat|App|Streaks|Filters
+Discord|App|Servers|Voice chat
+Twitch|Website|Streaming|Gamers
+Facebook|Website|Friends|Grandparents
+Google|Website|Search|Browser
+Wikipedia|Website|Articles|Facts
+Emoji|Symbol|Faces|Texting
+Meme|Joke|Funny|Template
+Selfie|Photo|Phone|Pose
+Hashtag|Symbol|Trending|Pound sign
+Wi-Fi|Technology|Internet|Password|wifi
+Password|Security|Secret|Login
+Livestream|Video|Real time|Chat
+Influencer|Job|Followers|Sponsor
+Podcast|Show|Listening|Episodes
+Email|Message|Inbox|Spam|e-mail
+Group chat|Messages|Friends|Notifications
+MrBeast|YouTuber|Challenges|Money|mr beast
+*Reddit|Website|Upvotes|Forums
+*Pinterest|Website|Boards|Ideas
+*Captcha|Test|Robot|Squares
+*Lag|Problem|Slow|Connection
+*Clickbait|Trick|Thumbnail|Headline
+*GIF|Image|Loop|Reaction
+*Rickroll|Prank|Link|Eighties song
+*Skibidi Toilet|Meme|Bathroom|Cameraman|skibidi
+*Viral|Popular|Shares|Spread
+*Zoom call|Video chat|Mute|Webcam|zoom
+`,
+"Brands": `
+McDonald's|Fast food|Golden arches|Fries|mcdonalds
+Nike|Clothing brand|Shoes|Swoosh
+Lego|Toy|Bricks|Building
+Netflix|Streaming|Binge|Shows
+Starbucks|Coffee shop|Latte|Green logo
+Coca-Cola|Soda|Red|Fizzy|coke,coca cola
+Amazon|Online store|Packages|Prime
+Disney|Company|Castle|Mouse
+Walmart|Store|Shopping|Blue
+Taco Bell|Fast food|Burritos|Late night
+Chick-fil-A|Fast food|Chicken|Sundays|chick fil a,chickfila
+Doritos|Snack|Chips|Cheesy
+Oreo|Cookie|Milk|Black and white|oreos
+Adidas|Clothing brand|Stripes|Sneakers
+Tesla|Car brand|Electric|Elon
+PlayStation|Console|Controller|Sony|ps5,ps4
+Xbox|Console|Controller|Microsoft
+Spotify|App|Music|Playlists
+Uber|App|Rides|Driver
+iPhone|Phone|Apple|Touchscreen
+Target|Store|Red|Bullseye
+*IKEA|Furniture store|Flat pack|Meatballs
+*Crocs|Shoes|Holes|Rubber
+*Gucci|Fashion brand|Luxury|Italian
+*Rolex|Watch brand|Luxury|Gold
+*Red Bull|Energy drink|Wings|Can|redbull
+*Pringles|Snack|Can|Mustache
+*Converse|Shoes|High tops|Canvas
+*Lamborghini|Car brand|Fast|Expensive|lambo
+*Costco|Store|Bulk|Samples
+`,
+"Vehicles": `
+Helicopter|Aircraft|Blades|Hover
+Submarine|Boat|Underwater|Periscope
+Airplane|Aircraft|Wings|Flight|plane
+Motorcycle|Vehicle|Helmet|Two wheels|motorbike
+Ambulance|Emergency vehicle|Siren|Hospital
+Fire truck|Emergency vehicle|Ladder|Siren|firetruck
+Police car|Emergency vehicle|Lights|Chase|cop car
+Taxi|Car|Yellow|Meter|cab
+Sailboat|Boat|Wind|Mast
+Canoe|Boat|Paddle|Lake
+Cruise ship|Boat|Vacation|Buffet
+Hot air balloon|Aircraft|Basket|Floating
+Scooter|Ride|Kick|Handlebars
+Roller skates|Wheels|Rink|Disco|roller skate
+Monster truck|Vehicle|Crushing|Huge tires
+Limousine|Car|Fancy|Long|limo
+Golf cart|Vehicle|Slow|Course
+Garbage truck|City vehicle|Trash|Smelly
+Jet ski|Water vehicle|Waves|Fast
+Ice cream truck|Street vendor|Music|Summer
+*Snowmobile|Winter vehicle|Snow|Tracks
+*Segway|Ride|Balance|Mall cop
+*Tank|Military vehicle|Armor|Cannon
+*Unicycle|Ride|One wheel|Circus
+*Zeppelin|Aircraft|Blimp|Floating
+*Gondola|Boat|Venice|Singing
+*Tow truck|Roadside help|Hook|Broken down
+*Forklift|Machine|Warehouse|Pallets
+*Hovercraft|Vehicle|Air cushion|Swamp
+*Spaceship|Vehicle|Launch|Aliens
+`,
+"Countries & Landmarks": `
+Japan|Country|Sushi|Anime
+Mexico|Country|Tacos|Sombrero
+Italy|Country|Pasta|Boot
+France|Country|Paris|Baguette
+Egypt|Country|Desert|Pharaoh
+Australia|Country|Kangaroo|Outback
+Canada|Country|Maple|Moose
+China|Country|Pandas|Dragon
+Brazil|Country|Soccer|Carnival
+England|Country|Tea|Queen
+Hawaii|State|Islands|Surfing
+Eiffel Tower|Landmark|Paris|Tall
+Statue of Liberty|Landmark|Torch|Green
+Grand Canyon|Landmark|Arizona|Cliffs
+Mount Everest|Mountain|Climbing|Tallest|everest
+Niagara Falls|Landmark|Waterfall|Mist|niagara
+Las Vegas|City|Casinos|Neon|vegas
+New York City|Metropolis|Taxis|Skyscrapers|new york,nyc
+*Stonehenge|Landmark|Ancient|Rocks
+*Colosseum|Landmark|Rome|Gladiators|coliseum
+*Big Ben|Landmark|Clock|London
+*Taj Mahal|Landmark|India|Marble
+*Mount Rushmore|Landmark|Presidents|Faces|rushmore
+*Golden Gate Bridge|Landmark|San Francisco|Red
+*Leaning Tower of Pisa|Landmark|Tilted|Italy|pisa,leaning tower
+*Great Wall of China|Landmark|Long|Ancient|great wall
+*Sahara|Desert|Sand|Camels
+*Antarctica|Continent|Penguins|Cold
+*Iceland|Country|Volcanoes|Northern lights
+*Greece|Country|Islands|Olives
+`,
+"Science & Space": `
+Black hole|Space thing|Gravity|Dark
+DNA|Science|Genes|Double helix
+Moon|Space rock|Night|Craters
+Sun|Star|Hot|Bright
+Mars|Planet|Red|Rover
+Saturn|Planet|Rings|Gas giant
+Earthquake|Disaster|Shaking|Cracks
+Tornado|Weather|Twister|Wind
+Lightning|Weather|Thunder|Storm
+Magnet|Science tool|Metal|Attract
+Microscope|Lab tool|Tiny|Lens
+Fossil|Science|Bones|Ancient
+Gravity|Force|Falling|Apple
+Robot|Machine|Metal|Beeping
+Dinosaur|Extinct animal|Huge|Ancient
+Skeleton|Body|Bones|Halloween
+Brain|Body part|Smart|Skull
+Germs|Tiny things|Sick|Hand washing
+Electricity|Energy|Power|Shock
+*Atom|Science|Tiny|Nucleus
+*Photosynthesis|Plant process|Sunlight|Leaves
+*Solar eclipse|Space event|Shadow|Dark|eclipse
+*Meteor|Space rock|Falling|Crater
+*Glacier|Ice|Melting|Slow
+*Tsunami|Disaster|Wave|Ocean
+*Evolution|Theory|Darwin|Monkeys
+*Satellite|Space thing|Orbit|Signal
+*Oxygen|Gas|Breathing|Air
+*Big Bang|Theory|Universe|Explosion
+*Laboratory|Room|Experiments|Beakers|lab
+`,
+"Fantasy & Myths": `
+Dragon|Mythical creature|Fire|Wings
+Vampire|Monster|Fangs|Blood
+Zombie|Monster|Brains|Undead
+Wizard|Magic user|Wand|Robe
+Mermaid|Mythical creature|Tail|Ocean
+Unicorn|Mythical creature|Horn|Rainbow
+Ghost|Spirit|Haunted|Boo
+Witch|Magic user|Broom|Cauldron
+Werewolf|Monster|Full moon|Howl
+Fairy|Mythical creature|Wings|Dust
+Giant|Mythical creature|Huge|Beanstalk
+Troll|Monster|Bridge|Ugly
+Alien|Creature|UFO|Space
+Bigfoot|Legend|Forest|Footprints|sasquatch
+Genie|Magic being|Lamp|Wishes
+Elf|Mythical creature|Ears|Christmas
+Mummy|Monster|Bandages|Egypt
+Pirate|Sailor|Ship|Eye patch
+*Phoenix|Mythical bird|Fire|Rebirth
+*Kraken|Sea monster|Tentacles|Ship
+*Centaur|Mythical creature|Half horse|Bow
+*Medusa|Myth|Snakes|Stone
+*Zeus|Greek god|Lightning|Thunder
+*Leprechaun|Mythical creature|Gold|Rainbow
+*Loch Ness Monster|Legend|Lake|Scotland|nessie
+*Cyclops|Mythical creature|One eye|Giant
+*Pegasus|Mythical creature|Wings|Horse
+*Grim Reaper|Spooky figure|Scythe|Hood
+*Atlantis|Legend|Underwater|City
+*Minotaur|Mythical creature|Maze|Bull
+`,
+};
+const CATEGORIES = Object.keys(WORD_DATA);
+const WORDS = CATEGORIES.flatMap(cat => WORD_DATA[cat].trim().split("\n").map(line => {
+  const hard = line.startsWith("*");
+  const [w, c, a1, a2, alts] = line.replace(/^\*/, "").split("|").map(s => (s || "").trim());
+  return { cat, w, c, a: [a1, a2], alts: alts ? alts.split(",").map(s => s.trim()) : [], hard };
+}));
+
+const DEFAULT_SETTINGS = {
+  mode: "normal",          // "normal" | "hardcore"
+  imposters: 1,            // 1, or 2 (only with 6+ players)
+  discussSec: 60,
+  turnSec: 10,             // 5 to 30
+  clueWords: 1,            // 1, 2, 3, or 0 = unlimited (always max 50 characters)
+  categories: CATEGORIES.slice(),
+  difficulty: "mixed",     // "easy" | "mixed" | "hard"
+  v: 2,                    // settings version (v2 added the new categories)
+  votes: "shown",          // "shown" | "hidden"
+  revealRole: true,
+  lastGuess: true,
+};
+
+/* ---------- settings ---------- */
+const ALL_CATS = CATEGORIES;
+// Returns a cleaned copy of the settings (anything invalid falls back to the default).
+function cleanSettings(raw){
+  const d = DEFAULT_SETTINGS, r = raw || {}, out = JSON.parse(JSON.stringify(d));
+  if (["normal", "hardcore"].includes(r.mode)) out.mode = r.mode;
+  if ([1, 2].includes(r.imposters)) out.imposters = r.imposters;
+  if (Number.isInteger(r.turnSec) && r.turnSec >= 5 && r.turnSec <= 30 && r.turnSec % 5 === 0) out.turnSec = r.turnSec;
+  if (Number.isInteger(r.discussSec) && r.discussSec >= 30 && r.discussSec <= 180 && r.discussSec % 15 === 0) out.discussSec = r.discussSec;
+  if ([0, 1, 2, 3].includes(r.clueWords)) out.clueWords = r.clueWords;
+  if (["shown", "hidden"].includes(r.votes)) out.votes = r.votes;
+  if (typeof r.revealRole === "boolean") out.revealRole = r.revealRole;
+  if (typeof r.lastGuess === "boolean") out.lastGuess = r.lastGuess;
+  if (["easy", "mixed", "hard"].includes(r.difficulty)) out.difficulty = r.difficulty;
+  // settings saved before the big word update only knew 7 categories: switch everything on once
+  if (r.v === 2 && Array.isArray(r.categories)) { const c = ALL_CATS.filter(x => r.categories.includes(x)); if (c.length) out.categories = c; }
+  return out;
+}
+
+/* ---------- clue rules ---------- */
+const STOP = new Set(["the", "of", "and", "a", "an", "mr"]);
+function norm(s){
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, "").replace(/-/g, " ").replace(/\s+/g, " ").trim();
+}
+function variants(t){ // simple plural forms
+  const v = new Set([t]);
+  if (t.length > 4 && t.endsWith("ies")) v.add(t.slice(0, -3) + "y");
+  if (t.length > 3 && t.endsWith("es")) v.add(t.slice(0, -2));
+  if (t.length > 3 && t.endsWith("s")) v.add(t.slice(0, -1));
+  return v;
+}
+function clueHitsWord(clueNorm, word, alts){
+  const wn = norm(word);
+  const wTokens = wn.split(" ").filter(t => t.length >= 3 && !STOP.has(t));
+  const wv = new Set(); wTokens.forEach(t => variants(t).forEach(x => wv.add(x)));
+  if (clueNorm.split(" ").some(t => [...variants(t)].some(x => wv.has(x)))) return true;
+  const jc = clueNorm.replace(/ /g, ""), jw = wn.replace(/ /g, "");
+  if (jw && (jc === jw || (jw.length >= 5 && jc.includes(jw)))) return true;
+  for (const a of alts || []) {
+    const an = norm(a).replace(/ /g, "");
+    if (an && (jc === an || [...variants(jc)].includes(an) || (an.length >= 4 && jc.includes(an)))) return true;
+  }
+  return false;
+}
+function clueKey(n){ return n.split(" ").map(t => (t.length > 3 && t.endsWith("s") && !t.endsWith("ss")) ? t.slice(0, -1) : t).join(" "); }
+// Returns [cleanText, null] if OK, or [null, "reason"].
+function validateClue(raw, secret, clues, maxWords){
+  const text = String(raw || "").replace(/\s+/g, " ").trim();
+  if (!text) return [null, "Type a clue first."];
+  if (text.length > 50) return [null, "Clues can be 50 characters max."];
+  if (maxWords && text.split(" ").length > maxWords) return [null, maxWords === 1 ? "One word only (hyphens are OK)." : `Up to ${maxWords} words.`];
+  const n = norm(text);
+  if (!n) return [null, "Use letters or numbers."];
+  if (secret && clueHitsWord(n, secret.word, secret.alts)) return [null, "That's too close to your secret word. Try another!"];
+  const key = clueKey(n);
+  if (clues.some(c => c.text && clueKey(norm(c.text)) === key)) return [null, "Someone already used that clue. Try another!"];
+  return [text, null];
+}
+function lev(a, b){ // edit distance, for forgiving small typos
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+// Is a last-chance guess the real word? Ignores capitals, spaces, accents, plurals and small typos.
+function guessMatches(guess, real, alts){
+  const g = norm(guess).replace(/ /g, "");
+  if (!g) return false;
+  for (const t of [real, ...(alts || [])].map(x => norm(x).replace(/ /g, ""))) {
+    if (!t) continue;
+    if (g === t || variants(g).has(t) || variants(t).has(g)) return true;
+    const tol = t.length <= 4 ? 0 : t.length <= 8 ? 1 : 2;
+    if (lev(g, t) <= tol) return true;
+  }
+  return false;
+}
+function shuffle(arr){ const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------- sound + buzz ---------- */
+const Sound = {
+  ctx: null,
+  muted: false,
+  unlock(){
+    try {
+      if (!Sound.ctx) Sound.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (Sound.ctx.state === "suspended") Sound.ctx.resume();
+    } catch {}
+  },
+  beep(freq, dur, delay = 0, vol = 0.12){
+    if (Sound.muted || !Sound.ctx || Sound.ctx.state !== "running") return;
+    try {
+      const t = Sound.ctx.currentTime + delay, o = Sound.ctx.createOscillator(), g = Sound.ctx.createGain();
+      o.type = "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(Sound.ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch {}
+  },
+  yourTurn(){ Sound.beep(660, 0.14); Sound.beep(990, 0.2, 0.13); if (!Sound.muted) try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch {} },
+  tick(){ Sound.beep(520, 0.07, 0, 0.07); },
+  win(){ [523, 659, 784, 1047].forEach((f, i) => Sound.beep(f, 0.22, i * 0.12, 0.1)); },
+  boom(){ Sound.beep(95, 0.4, 0.65, 0.3); Sound.beep(70, 0.5, 0.7, 0.2); Sound.beep(880, 0.25, 1.0, 0.04); Sound.beep(660, 0.3, 1.2, 0.04); },
+};
+
+/* ---------- keep the host's screen awake during games ---------- */
+let wakeLock = null;
+async function wakeLockOn(){
+  try {
+    if (!wakeLock && "wakeLock" in navigator && document.visibilityState === "visible") {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    }
+  } catch {}
+}
+function wakeLockOff(){ try { wakeLock && wakeLock.release(); } catch {} wakeLock = null; }
+
+/* ---------- storage (wrapped: some browsers block it) ---------- */
+const store = {
+  get(kind, key){ try { const v = window[kind].getItem(key); return v ? JSON.parse(v) : null; } catch { return null; } },
+  set(kind, key, val){ try { window[kind].setItem(key, JSON.stringify(val)); } catch {} },
+  del(kind, key){ try { window[kind].removeItem(key); } catch {} },
+};
+
+/* ---------- app state ---------- */
+const S = {
+  clientId: null,       // per-tab id, survives refresh (sessionStorage)
+  name: "", emoji: "",
+  code: "",             // room code
+  isHost: false,
+  state: null,          // shared lobby state (same on every device)
+  peer: null,           // my PeerJS peer
+  hostConn: null,       // (player) connection to host
+  conns: new Map(),     // (host) clientId -> connection
+  lastHeard: new Map(), // (host) clientId -> timestamp
+  hostLastHeard: 0,     // (player)
+  recovering: false,
+  leaving: false,
+  homeError: "", homeCodeError: "",
+  inviteCode: "",
+};
+
+S.clientId = store.get("sessionStorage", "owo.clientId");
+if (!S.clientId) { S.clientId = randId(); store.set("sessionStorage", "owo.clientId", S.clientId); }
+const profile = store.get("localStorage", "owo.profile") || {};
+S.name = profile.name || ""; S.emoji = EMOJIS.includes(profile.emoji) ? profile.emoji : "";
+Sound.muted = !!store.get("localStorage", "owo.muted");
+S.hideWord = !!store.get("localStorage", "owo.hideWord");
+
+/* ---------- helpers ---------- */
+function randId(){ return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+function newCode(){ let c = ""; for (let i = 0; i < 4; i++) c += CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]; return c; }
+function cleanCode(c){ return String(c || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4); }
+function cleanName(n){ return String(n || "").replace(/\s+/g, " ").trim().slice(0, 16); }
+function cleanEmoji(e){ return EMOJIS.includes(e) ? e : ""; }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+function $(id){ return document.getElementById(id); }
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+function me(){ return S.state && S.state.players.find(p => p.id === S.clientId); }
+function playerById(id){ return S.state && S.state.players.find(p => p.id === id); }
+// Invite links always use the game's public address when it's hosted on Netlify, so links copied from a
+// preview or an old deploy address still work. Elsewhere (e.g. testing from a file) the current address is used.
+const SITE_URL = "https://odd-word-out.netlify.app/";
+function inviteLink(code){
+  const base = /\.netlify\.app$/i.test(location.hostname) ? SITE_URL : location.href.split(/[?#]/)[0];
+  return base + "?room=" + code;
+}
+function inFrame(){ try { return window.self !== window.top; } catch { return true; } }
+function frameNotice(){
+  return inFrame() ? `<section class="card notice">⚠️ The game is open inside another page (like Netlify's preview). For hosting and invite links, open <b>${esc(SITE_URL.replace(/^https:\/\/|\/$/g, ""))}</b> in its own browser tab.</section>` : "";
+}
+
+function toast(msg, ms = 2600){
+  const el = document.createElement("div"); el.className = "toast"; el.textContent = msg;
+  $("toasts").appendChild(el); setTimeout(() => el.remove(), ms);
+}
+function showOverlay(title, sub = "", actions = "", spin = true){
+  $("ovTitle").textContent = title; $("ovSub").textContent = sub;
+  $("ovActions").innerHTML = actions; $("ovSpin").style.display = spin ? "" : "none";
+  $("overlay").hidden = false;
+}
+function hideOverlay(){ $("overlay").hidden = true; }
+
+function saveSession(){
+  if (!S.state) return;
+  store.set("localStorage", "owo.active", { code: S.code, name: S.name, at: Date.now() });
+  store.set("sessionStorage", "owo.session", { code: S.code, name: S.name, emoji: S.emoji, wasHost: S.isHost, snapshot: S.state });
+}
+function clearSession(){ store.del("sessionStorage", "owo.session"); }
+
+function setUrlRoom(code){
+  try { history.replaceState(null, "", code ? "?room=" + code : location.pathname); } catch {}
+}
+
+/* ---------- networking basics ---------- */
+function send(conn, msg){ try { if (conn && conn.open) conn.send(msg); } catch {} }
+
+// Create a peer with a random id (used by players to connect out).
+function makeClientPeer(){
+  return new Promise((resolve, reject) => {
+    const p = new Peer(PEER_OPTS);
+    let settled = false;
+    const t = setTimeout(() => { if (!settled){ settled = true; try{p.destroy();}catch{} reject(new Error("server")); } }, 10000);
+    p.on("open", () => { if (!settled){ settled = true; clearTimeout(t); resolve(p); } });
+    p.on("error", e => {
+      if (!settled){ settled = true; clearTimeout(t); try{p.destroy();}catch{} reject(e); return; }
+      if (e.type === "peer-unavailable" && S.pendingAttempt) S.pendingAttempt("unavailable");
+    });
+  });
+}
+async function ensureClientPeer(){
+  if (S.peer && !S.peer.destroyed && !S.peer.disconnected && !S.isHost) return S.peer;
+  if (S.peer && !S.isHost) { try { S.peer.destroy(); } catch {} }
+  S.peer = await makeClientPeer();
+  return S.peer;
+}
+
+// Try to open a connection to the room's host. Resolves to the connection or null.
+function attemptConnect(code){
+  return new Promise(resolve => {
+    let done = false;
+    const conn = S.peer.connect(PEER_PREFIX + code, { serialization: "json", reliable: true });
+    const finish = ok => {
+      if (done) return; done = true; clearTimeout(t); S.pendingAttempt = null;
+      if (!ok) { try { conn.close(); } catch {} resolve(null); } else resolve(conn);
+    };
+    const t = setTimeout(() => finish(false), 10000);
+    S.pendingAttempt = () => finish(false);
+    conn.on("open", () => finish(true));
+    conn.on("error", () => finish(false));
+  });
+}
+
+// Try to take the room's fixed id, which makes this device the host.
+function claimRoomId(code){
+  return new Promise(resolve => {
+    let done = false;
+    const p = new Peer(PEER_PREFIX + code, PEER_OPTS);
+    const finish = (ok, why) => {
+      if (done) return; done = true; clearTimeout(t);
+      if (!ok) { try { p.destroy(); } catch {} resolve({ peer: null, why }); } else resolve({ peer: p });
+    };
+    const t = setTimeout(() => finish(false, "timeout"), 9000);
+    p.on("open", () => finish(true));
+    p.on("error", e => finish(false, e && e.type));
+  });
+}
+
+/* ===================== HOST ===================== */
+function nextColor(players){
+  const used = new Set(players.map(p => p.color));
+  return COLORS.find(c => !used.has(c)) || COLORS[players.length % COLORS.length];
+}
+
+function becomeHost(peer, code, state){
+  if (S.peer && S.peer !== peer) { try { S.peer.destroy(); } catch {} }
+  S.peer = peer; S.isHost = true; S.code = code; S.hostConn = null;
+  S.conns = new Map(); S.lastHeard = new Map();
+  S.state = state;
+  peer.on("connection", conn => {
+    if (S.peer !== peer || !S.isHost) { setTimeout(() => { try { conn.close(); } catch {} }, 0); return; }
+    hostSetupConn(conn);
+  });
+  peer.on("disconnected", () => { // lost the signalling server; keep our id so new players can still join
+    setTimeout(() => { if (S.peer === peer && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch {} } }, 1500);
+  });
+  peer.on("error", e => {
+    if (S.peer !== peer) return;
+    if (e.type === "unavailable-id") { hostDemote(); return; } // someone else took over while we were away
+    if (e.type === "network" || e.type === "server-error" || e.type === "socket-error") toast("Connection server hiccup. Still trying…");
+  });
+  setUrlRoom(code);
+  hostBroadcast();
+  hideOverlay();
+  render();
+}
+
+function hostSetupConn(conn){
+  conn.on("data", msg => hostHandle(conn, msg));
+  conn.on("close", () => hostConnGone(conn));
+  conn.on("error", () => hostConnGone(conn));
+}
+
+function hostReject(conn, reason){
+  send(conn, { t: "reject", reason });
+  setTimeout(() => { try { conn.close(); } catch {} }, 400);
+}
+
+function hostHandle(conn, msg){
+  if (!msg || typeof msg !== "object" || !S.isHost) return;
+  if (conn._cid) S.lastHeard.set(conn._cid, Date.now());
+  const st = S.state;
+  switch (msg.t) {
+    case "hello": {
+      const cid = String(msg.clientId || "");
+      if (!/^[a-z0-9]{4,40}$/i.test(cid)) return hostReject(conn, "bad_id");
+      if ((st.banned || []).includes(cid)) return hostReject(conn, "banned");
+      let p = st.players.find(x => x.id === cid);
+      if (p) {
+        // Rejoining: give them their seat back. If another tab still holds it, that tab is replaced.
+        const old = S.conns.get(cid);
+        if (old && old !== conn) { send(old, { t: "removed", reason: "replaced" }); setTimeout(() => { try { old.close(); } catch {} }, 300); }
+        p.connected = true; p.dcAt = null;
+      } else {
+        const name = cleanName(msg.name);
+        if (!name) return hostReject(conn, "bad_name");
+        if (st.players.some(x => x.name.toLowerCase() === name.toLowerCase())) return hostReject(conn, "name_taken");
+        if (st.players.length >= MAX_PLAYERS) return hostReject(conn, "full");
+        p = { id: cid, name, emoji: cleanEmoji(msg.emoji), color: nextColor(st.players), connected: true, dcAt: null,
+              spectator: st.phase !== "lobby" }; // joining mid-game: watch now, play next game
+        st.players.push(p);
+      }
+      conn._cid = cid;
+      S.conns.set(cid, conn);
+      S.lastHeard.set(cid, Date.now());
+      stampTimer();
+      send(conn, { t: "welcome", state: st });
+      const sec = secretFor(cid);
+      if (sec) send(conn, { t: "secret", secret: sec });
+      if (S.secret && p.out && !p.spectator && st.game && st.game.seated.includes(cid))
+        send(conn, { t: "ghostInit", info: ghostInfoFor(cid), log: S.secret.ghostChat || [] });
+      if (st.phase === "discuss" && S.secret && S.secret.votes[cid]) send(conn, { t: "voteOk", target: S.secret.votes[cid] });
+      hostBroadcast();
+      break;
+    }
+    case "leave": {
+      if (!conn._cid) return;
+      hostDropPlayer(conn._cid, null, "left");
+      break;
+    }
+    case "pong": break;
+    case "settings": {
+      if (conn !== SELF_CONN || st.phase !== "lobby" || !msg.patch) return;
+      st.settings = cleanSettings(Object.assign({}, st.settings, msg.patch));
+      store.set("localStorage", "owo.settings", st.settings); // this host's next rooms start the same way
+      hostBroadcast();
+      break;
+    }
+
+    case "ready": {
+      const g = st.game;
+      if (st.phase !== "reveal" || !g || !g.seated.includes(conn._cid) || g.ready.includes(conn._cid)) return;
+      g.ready.push(conn._cid);
+      hostBroadcast();
+      break;
+    }
+    case "vote": {
+      const g = st.game, v = conn._cid, target = String(msg.target || "");
+      if (st.phase !== "discuss" || !g || !isAliveVoter(v)) return;
+      if (target === "skip" ? g.skipBlocked : (!isAliveVoter(target) || target === v)) return;
+      S.secret.votes[v] = target;
+      if (!g.voted.includes(v)) g.voted.push(v);
+      send(conn, { t: "voteOk", target });
+      hostMaybeLock();
+      hostBroadcast();
+      break;
+    }
+    case "chat": {
+      const g = st.game, pid = conn._cid, text = String(msg.text || "").replace(/\s+/g, " ").trim().slice(0, 150);
+      if (st.phase !== "discuss" || !g || !text || !isAliveVoter(pid)) return;
+      const now = Date.now(); S.lastChat = S.lastChat || {};
+      if (now - (S.lastChat[pid] || 0) < 400) return; S.lastChat[pid] = now;
+      g.chat.push({ id: randId(), pid, text });
+      if (g.chat.length > 80) g.chat.shift();
+      hostBroadcast();
+      break;
+    }
+    case "ghostChat": {
+      const g = st.game, pid = conn._cid, p = playerById(pid), text = String(msg.text || "").replace(/\s+/g, " ").trim().slice(0, 150);
+      if (!g || !S.secret || !text || !p || !p.out || p.spectator || !g.seated.includes(pid) || st.phase === "lobby") return;
+      const m = { id: randId(), pid, text };
+      S.secret.ghostChat.push(m);
+      if (S.secret.ghostChat.length > 100) S.secret.ghostChat.shift();
+      for (const [cid, c] of S.conns) { const q = playerById(cid); if (q && q.out && !q.spectator) send(c, { t: "ghost", msg: m }); }
+      store.set("sessionStorage", "owo.hostSecret", S.secret);
+      const mine = me(); if (mine && mine.out) { S.ghost = { info: ghostInfoFor(S.clientId), log: S.secret.ghostChat.slice() }; applyState(); }
+      break;
+    }
+    case "skipTimer": {
+      if (conn !== SELF_CONN || st.phase !== "discuss" || S.secret.lockEndsAt) return;
+      S.secret.lockEndsAt = Date.now() + LOCK_MS; st.game.locking = true;
+      hostBroadcast();
+      break;
+    }
+    case "continue": { if (conn === SELF_CONN) hostContinue(); break; }
+    case "guess": {
+      const g = st.game;
+      if (st.phase !== "result" || !g || !g.guessing || g.guessing.pid !== conn._cid) return;
+      hostResolveGuess(conn._cid, msg.text);
+      break;
+    }
+    case "kickStart": {
+      const by = conn._cid, target = String(msg.target || ""), tp = playerById(target);
+      if (!tp || target === by || !canStartKick(by)) return;
+      const eligible = kickEligible(target);
+      if (eligible.length < 2) return send(conn, { t: "notice", text: "Not enough players to hold a kick vote." });
+      st.kickUsed = (st.kickUsed || []).concat(by);
+      st.kick = { target, by, yes: eligible.includes(by) ? [by] : [], no: [], eligible, need: Math.floor(eligible.length / 2) + 1, leftMs: KICK_MS };
+      S.kickEndsAt = Date.now() + KICK_MS;
+      if (!hostCheckKick()) hostBroadcast();
+      break;
+    }
+    case "kickVote": {
+      const k = st.kick, v = conn._cid;
+      if (!k || !k.eligible.includes(v) || k.yes.includes(v) || k.no.includes(v)) return;
+      (msg.yes ? k.yes : k.no).push(v);
+      if (!hostCheckKick()) hostBroadcast();
+      break;
+    }
+    case "clue": {
+      const g = st.game, pid = conn._cid;
+      if (st.phase !== "clues" || !g) return;
+      if (currentTurnId() !== pid) return send(conn, { t: "clueRejected", reason: "It's not your turn yet." });
+      if (Date.now() > S.secret.turnEndsAt + TURN_GRACE_MS) return;
+      const [text, err] = validateClue(msg.text, { word: S.secret.words[pid], alts: S.secret.alts[pid] }, g.clues, st.settings.clueWords);
+      if (err) return send(conn, { t: "clueRejected", reason: err });
+      hostRecordClue(pid, text);
+      break;
+    }
+  }
+}
+
+function hostConnGone(conn){
+  const cid = conn._cid;
+  if (!cid || S.conns.get(cid) !== conn) return;
+  S.conns.delete(cid);
+  const p = playerById(cid);
+  if (p && p.connected) { p.connected = false; p.dcAt = Date.now(); hostBroadcast(); }
+}
+
+function hostRemovePlayer(cid, notifyReason){
+  const st = S.state;
+  const i = st.players.findIndex(p => p.id === cid);
+  if (i < 0) return;
+  const [p] = st.players.splice(i, 1);
+  const conn = S.conns.get(cid);
+  if (conn) {
+    if (notifyReason) send(conn, { t: "removed", reason: notifyReason });
+    S.conns.delete(cid);
+    setTimeout(() => { try { conn.close(); } catch {} }, 300);
+  }
+  S.lastHeard.delete(cid);
+  hostBroadcast();
+  return p;
+}
+
+function hostBroadcast(){
+  if (!S.isHost) return;
+  if (S.state.phase === "lobby" && S.state.settings.imposters === 2 && S.state.players.filter(p => p.connected).length < 6) S.state.settings.imposters = 1;
+  stampTimer();
+  for (const conn of S.conns.values()) send(conn, { t: "state", state: S.state });
+  saveSession();
+  if (S.secret) store.set("sessionStorage", "owo.hostSecret", S.secret); else store.del("sessionStorage", "owo.hostSecret");
+  S.mySecret = secretFor(S.clientId);
+  const mine = me();
+  if (S.secret && mine && mine.out && !mine.spectator) S.ghost = { info: ghostInfoFor(S.clientId), log: (S.secret.ghostChat || []).slice() };
+  applyState();
+}
+// Timers travel as "ms left" (not clock times) so devices with different clocks agree.
+function stampTimer(){
+  const now = Date.now();
+  if (S.state && S.state.kick) S.state.kick.leftMs = Math.max(0, (S.kickEndsAt || now) - now);
+  const g = S.state && S.state.game;
+  if (!g || !S.secret) return;
+  const ph = S.state.phase, s = S.secret;
+  const end = ph === "clues" ? s.turnEndsAt : ph === "reveal" ? s.revealEndsAt
+    : ph === "discuss" ? (s.lockEndsAt || s.discussEndsAt) : ph === "result" ? (g.guessing ? s.guessEndsAt : s.resultEndsAt) : null;
+  g.timerLeftMs = end ? Math.max(0, end - now) : null;
+}
+function hostNoticeAll(text){
+  for (const conn of S.conns.values()) send(conn, { t: "notice", text });
+  toast(text, 4000);
+}
+
+/* ---------- host: running a game ---------- */
+function secretFor(id){
+  const s = S.secret, g = S.state && S.state.game;
+  if (!s || !g || s.gameId !== g.id || !s.roles[id]) return null;
+  const hard = g.mode === "hardcore", imp = s.roles[id] === "imp";
+  return { gameId: s.gameId, word: s.words[id], alts: s.alts[id], role: hard ? null : s.roles[id],
+    partners: hard || !imp ? [] : Object.keys(s.roles).filter(k => k !== id && s.roles[k] === "imp") };
+}
+function currentTurnId(){ const g = S.state.game; return g && S.state.phase === "clues" ? g.order[g.turn] : null; }
+function isOut(id){ const p = playerById(id); return !p || p.out; }
+
+function pickPair(categories, difficulty){
+  const inCats = WORDS.filter(e => categories.includes(e.cat));
+  const byLevel = difficulty === "easy" ? inCats.filter(e => !e.hard) : difficulty === "hard" ? inCats.filter(e => e.hard) : inCats;
+  const pool = byLevel.length ? byLevel : inCats; // e.g. Hard with a category that has few hard words
+  if (!pool.length) return null;
+  let recent = store.get("localStorage", "owo.recent") || [];
+  let fresh = pool.filter(e => !recent.includes(e.w));
+  if (!fresh.length) { recent = recent.filter(w => !pool.some(e => e.w === w)); fresh = pool; }
+  const entry = fresh[Math.floor(Math.random() * fresh.length)];
+  recent.push(entry.w);
+  store.set("localStorage", "owo.recent", recent.slice(-300));
+  return entry;
+}
+
+function hostStartGame(){
+  const st = S.state;
+  if (!S.isHost || st.phase !== "lobby") return;
+  const seated = st.players.filter(p => p.connected);
+  if (seated.length < MIN_PLAYERS) return toast(`Need at least ${MIN_PLAYERS} players`);
+  const set = st.settings;
+  const nImp = set.imposters === 2 && seated.length >= 6 ? 2 : 1;
+  const entry = pickPair(set.categories, set.difficulty);
+  if (!entry) return toast("Pick at least one category in the settings.", 4000);
+  const ids = shuffle(seated.map(p => p.id));
+  const imps = ids.slice(0, nImp);
+  const hints = shuffle(set.mode === "hardcore" ? entry.a.slice() : [entry.c, ...entry.a]);
+  const roles = {}, words = {}, alts = {};
+  seated.forEach(p => { roles[p.id] = "crew"; words[p.id] = entry.w; alts[p.id] = entry.alts; });
+  imps.forEach((id, i) => { roles[id] = "imp"; words[id] = hints[i % hints.length]; alts[id] = []; });
+  st.players.forEach(p => { p.spectator = !p.connected; p.out = false; });
+  const gameId = randId();
+  st.game = { id: gameId, mode: set.mode, imposters: nImp, round: 0, maxRounds: seated.length,
+    seated: seated.map(p => p.id), order: [], turn: 0, clues: [], ready: [], timerLeftMs: null,
+    voted: [], locking: false, skipBlocked: false, chat: [], result: null, results: [], guessing: null, over: null };
+  S.secret = { gameId, roles, words, alts, real: entry.w, category: entry.cat, hard: !!entry.hard, revealEndsAt: Date.now() + REVEAL_MS, turnEndsAt: 0,
+    votes: {}, ghostChat: [], guesses: [], realAlts: entry.alts };
+  st.kick = null; st.kickUsed = []; S.ghost = null; S.myVote = null;
+  st.phase = "reveal";
+  hostBroadcast(); // players learn a game started, then get their private word
+  for (const [cid, conn] of S.conns) { const sec = secretFor(cid); if (sec) send(conn, { t: "secret", secret: sec }); }
+  wakeLockOn();
+}
+
+function hostStartRound(r){
+  const st = S.state, g = st.game;
+  if (r > g.maxRounds) return; // safety limit: the real ending arrives in Stage 4
+  g.round = r;
+  g.order = shuffle(g.seated.filter(id => !isOut(id)));
+  g.turn = 0;
+  S.secret.turnEndsAt = Date.now() + st.settings.turnSec * 1000;
+  st.phase = "clues";
+  hostBroadcast();
+}
+
+function hostRecordClue(pid, text){
+  const g = S.state.game;
+  g.clues.push({ r: g.round, pid, text });
+  hostAdvanceTurn();
+}
+
+function hostAdvanceTurn(){
+  const st = S.state, g = st.game;
+  g.turn++;
+  while (g.turn < g.order.length && isOut(g.order[g.turn])) g.turn++;
+  if (g.turn >= g.order.length) { hostStartDiscuss(); return; }
+  S.secret.turnEndsAt = Date.now() + st.settings.turnSec * 1000;
+  hostBroadcast();
+}
+
+/* ---------- host: discussion, voting, results ---------- */
+function aliveIds(){ const g = S.state.game; return g ? g.seated.filter(id => !isOut(id)) : []; }
+function isAliveVoter(id){ const g = S.state.game, p = playerById(id); return !!(g && p && !p.out && !p.spectator && g.seated.includes(id)); }
+
+function hostStartDiscuss(){
+  const st = S.state, g = st.game;
+  st.phase = "discuss"; g.voted = []; g.locking = false; g.result = null;
+  S.secret.votes = {}; S.secret.lockEndsAt = 0;
+  S.secret.discussEndsAt = Date.now() + st.settings.discussSec * 1000;
+  hostBroadcast();
+}
+// Everyone still in (and connected) has voted: start the 3-second "locking in" countdown.
+function hostMaybeLock(){
+  const g = S.state.game;
+  const need = aliveIds().filter(id => playerById(id).connected || id === S.clientId);
+  if (!S.secret.lockEndsAt && need.length && need.every(id => g.voted.includes(id))) { S.secret.lockEndsAt = Date.now() + LOCK_MS; g.locking = true; }
+}
+function hostTally(){
+  const st = S.state, g = st.game, votes = S.secret.votes;
+  const counts = {}; let skip = 0;
+  for (const [voter, target] of Object.entries(votes)) {
+    if (!isAliveVoter(voter)) continue;
+    if (target === "skip") skip++;
+    else if (isAliveVoter(target)) counts[target] = (counts[target] || 0) + 1;
+  }
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const top = entries.length ? entries[0][1] : 0;
+  let outId = null, reason;
+  if (!entries.length && !skip) reason = "novotes";
+  else if (skip > top) reason = "skip";
+  else if (skip === top || (entries[1] && entries[1][1] === top)) reason = "tie";
+  else { outId = entries[0][0]; reason = "out"; }
+  const hard = g.mode === "hardcore";
+  const ballots = st.settings.votes === "shown" ? Object.fromEntries(Object.entries(votes).filter(([v]) => isAliveVoter(v))) : null;
+  g.result = { round: g.round, outId, reason, counts, skip, ballots,
+    role: outId && st.settings.revealRole && !hard ? S.secret.roles[outId] : null };
+  if (outId) { playerById(outId).out = true; g.skipBlocked = false; }
+  else g.skipBlocked = true;
+  g.results.push(g.result);
+  g.locking = false; g.voted = [];
+  S.secret.resultEndsAt = Date.now() + RESULT_MS;
+  st.phase = "result";
+  if (outId && needsGuess(outId)) { g.guessing = { pid: outId }; S.secret.guessEndsAt = Date.now() + GUESS_MS; }
+  hostBroadcast();
+  if (outId && !g.guessing) hostSendGhostStuff(outId);
+}
+// Only a voted-out imposter gets the last-chance guess to clutch the win.
+// With 2 imposters, only the second one voted out gets it.
+function needsGuess(id){
+  const st = S.state, g = st.game;
+  if (!st.settings.lastGuess || S.secret.roles[id] !== "imp") return false;
+  if (g.imposters > 1) return !aliveIds().some(x => S.secret.roles[x] === "imp");
+  return true;
+}
+function hostResolveGuess(pid, text){
+  const st = S.state, g = st.game;
+  if (!g || !g.guessing || g.guessing.pid !== pid) return;
+  const clean = text ? String(text).replace(/\s+/g, " ").trim().slice(0, 50) : "";
+  const isImp = S.secret.roles[pid] === "imp";
+  const right = !!clean && isImp && guessMatches(clean, S.secret.real, S.secret.realAlts);
+  S.secret.guesses.push({ round: g.round, pid, text: clean, imp: isImp, right });
+  g.guessing = null;
+  if (right) { hostGameOver("imp", "guess", { pid, text: clean }); return; }
+  S.secret.resultEndsAt = Math.max(S.secret.resultEndsAt, Date.now() + 2500);
+  hostBroadcast();
+  hostSendGhostStuff(pid);
+}
+function checkWin(){
+  const alive = aliveIds();
+  const imps = alive.filter(id => S.secret.roles[id] === "imp").length, crew = alive.length - imps;
+  if (imps === 0) return { winner: "crew", reason: "caught" };
+  if (imps >= crew) return { winner: "imp", reason: "outnumber" };
+  return null;
+}
+function hostContinue(){
+  const st = S.state, g = st.game;
+  if (st.phase !== "result" || g.guessing) return;
+  const win = checkWin();
+  if (win) return hostGameOver(win.winner, win.reason);
+  if (g.round >= g.maxRounds) return hostGameOver("imp", "safety");
+  hostStartRound(g.round + 1);
+}
+// Stage 4 replaces this simple ending with the full end screen, last-chance guess and scoreboard.
+function hostGameOver(winner, reason, guess){
+  const st = S.state, g = st.game, s = S.secret;
+  // tonight's scoreboard: +1 for everyone on the winning team, +2 for a winning imposter
+  const points = {};
+  st.scores = st.scores || {};
+  for (const id of g.seated) {
+    const role = s.roles[id], won = (winner === "imp") === (role === "imp");
+    const pts = won ? (role === "imp" ? 2 : 1) : 0;
+    const p = playerById(id);
+    const row = st.scores[id] || { pts: 0, games: 0, name: "?", color: "#999", emoji: "" };
+    if (p) Object.assign(row, { name: p.name, color: p.color, emoji: p.emoji });
+    row.pts += pts; row.games += 1;
+    st.scores[id] = row;
+    if (pts) points[id] = pts;
+  }
+  g.over = { winner, reason, guess: guess || null, hard: !!s.hard, category: s.category, real: s.real, roles: s.roles, words: s.words, guesses: s.guesses || [], points };
+  g.guessing = null;
+  st.phase = "over"; st.kick = null;
+  hostBroadcast();
+  wakeLockOff();
+}
+
+/* ---------- host: ghosts (voted-out players) ---------- */
+function ghostInfoFor(cid){
+  const s = S.secret, g = S.state.game;
+  if (!s || !g || (g.guessing && g.guessing.pid === cid)) return null; // no peeking before your last-chance guess
+  return { gameId: s.gameId, real: s.real, roles: s.roles, words: s.words };
+}
+function hostSendGhostStuff(cid){
+  if (!S.secret) return;
+  const info = ghostInfoFor(cid), log = S.secret.ghostChat || [];
+  if (cid === S.clientId) { S.ghost = { info, log: log.slice() }; applyState(); return; }
+  const conn = S.conns.get(cid);
+  if (conn) send(conn, { t: "ghostInit", info, log });
+}
+
+/* ---------- host: vote to kick ---------- */
+function kickEligible(target){
+  const st = S.state;
+  if (st.phase === "lobby" || !st.game) return st.players.filter(p => p.connected && p.id !== target).map(p => p.id);
+  return aliveIds().filter(id => id !== target && (playerById(id).connected || id === S.clientId));
+}
+function hostCheckKick(){ // returns true if the vote finished (and the state was sent)
+  const st = S.state, k = st.kick;
+  if (!k) return false;
+  const p = playerById(k.target), name = p ? p.name : "That player";
+  if (k.yes.length >= k.need) {
+    st.kick = null;
+    st.banned = (st.banned || []).concat(k.target);
+    hostNoticeAll(`${name} was kicked by vote.`);
+    if (k.target === S.clientId) { // the host got kicked: hand the room over and leave
+      hostBroadcast();
+      setTimeout(() => { leaveRoom(); goHome({ codeErr: "You were removed from this room by a vote." }); }, 300);
+      return true;
+    }
+    hostDropPlayer(k.target, "kicked", "kicked");
+    return true;
+  }
+  const undecided = k.eligible.length - k.yes.length - k.no.length;
+  if (k.yes.length + undecided < k.need || Date.now() >= S.kickEndsAt) {
+    st.kick = null;
+    hostNoticeAll(`The vote to kick ${name} didn't pass.`);
+    hostBroadcast();
+    return true;
+  }
+  return false;
+}
+
+function hostEndToLobby(notice){
+  const st = S.state;
+  st.phase = "lobby"; st.game = null; S.secret = null; S.mySecret = null; S.ghost = null; S.myVote = null;
+  st.kick = null; st.kickUsed = [];
+  st.players = st.players.filter(p => !(S.purge || []).includes(p.id) || p.connected);
+  S.purge = [];
+  st.players.forEach(p => { p.spectator = false; p.out = false; });
+  wakeLockOff();
+  if (notice) hostNoticeAll(notice);
+  hostBroadcast();
+}
+
+// A player is gone for good (left, removed by host, or away 60s+).
+function hostDropPlayer(cid, notifyReason, why){
+  const st = S.state, p = playerById(cid);
+  if (!p) return;
+  const g = st.game;
+  const inGame = st.phase !== "lobby" && g && g.seated.includes(cid) && !p.spectator;
+  if (!inGame) { hostRemovePlayer(cid, notifyReason); if (why === "away") toast(`${p.name} left the room`); return; }
+  if (p.out) return;
+  const conn = S.conns.get(cid);
+  if (conn) { if (notifyReason) send(conn, { t: "removed", reason: notifyReason }); S.conns.delete(cid); setTimeout(() => { try { conn.close(); } catch {} }, 300); }
+  p.out = true; p.connected = false; p.dcAt = p.dcAt || Date.now();
+  S.purge = (S.purge || []).concat(cid); // they're gone for good: drop them from the list when the game ends
+  if (S.secret && S.secret.roles[cid] === "imp") {
+    hostEndToLobby(`${p.name} ${why === "kicked" ? "was kicked" : "left mid-game"}. They were an imposter, so this game doesn't count.`);
+    return;
+  }
+  if (why !== "kicked") hostNoticeAll(`${p.name} ${why === "left" ? "left" : "dropped out"} and is out of this game.`);
+  // their vote no longer counts, and votes for them have to be cast again
+  if (S.secret && S.secret.votes) {
+    delete S.secret.votes[cid];
+    for (const [v, t] of Object.entries(S.secret.votes)) if (t === cid) {
+      delete S.secret.votes[v];
+      g.voted = (g.voted || []).filter(x => x !== v);
+      const vc = S.conns.get(v); if (vc) send(vc, { t: "voteOk", target: null }); else if (v === S.clientId) S.myVote = null;
+    }
+    g.voted = (g.voted || []).filter(x => x !== cid);
+  }
+  if (S.secret && ["reveal", "clues", "discuss", "result"].includes(st.phase)) {
+    const win = checkWin();
+    if (win) { hostGameOver(win.winner, win.reason); return; }
+  }
+  if (st.phase === "clues" && currentTurnId() === cid) { hostAdvanceTurn(); return; }
+  if (st.phase === "discuss") hostMaybeLock();
+  hostBroadcast();
+}
+
+function hostTick(){
+  if (!S.isHost || !S.state) return;
+  const now = Date.now();
+  let changed = false;
+  if (!S._lastPing || now - S._lastPing >= PING_MS) {
+    S._lastPing = now;
+    for (const conn of S.conns.values()) send(conn, { t: "ping" });
+  }
+  for (const p of S.state.players) {
+    if (p.id === S.clientId) continue;
+    if (p.connected) {
+      const heard = S.lastHeard.get(p.id) || 0;
+      if (now - heard > SILENCE_MS) {
+        p.connected = false; p.dcAt = now; changed = true;
+        const c = S.conns.get(p.id); S.conns.delete(p.id);
+        if (c) { try { c.close(); } catch {} }
+      }
+    }
+  }
+  const expired = S.state.players.filter(p => !p.connected && !p.out && p.id !== S.clientId && p.dcAt && now - p.dcAt > DISCONNECT_REMOVE_MS);
+  if (S.state.phase === "lobby") {
+    const gone = S.state.players.filter(p => !p.connected && p.id !== S.clientId && p.dcAt && now - p.dcAt > DISCONNECT_REMOVE_MS);
+    if (gone.length) { S.state.players = S.state.players.filter(p => !gone.includes(p)); changed = true; gone.forEach(p => toast(`${p.name} left the room`)); }
+  } else if (expired.length) {
+    if (changed) hostBroadcast();
+    expired.forEach(p => hostDropPlayer(p.id, null, "away"));
+    return;
+  }
+  if (changed) hostBroadcast();
+  const st = S.state, g = st.game;
+  if (g && S.secret) {
+    if (st.phase === "reveal") {
+      const need = g.seated.filter(id => !isOut(id));
+      if (need.every(id => g.ready.includes(id)) || now >= S.secret.revealEndsAt) hostStartRound(1);
+    } else if (st.phase === "clues" && now >= S.secret.turnEndsAt + TURN_GRACE_MS) {
+      hostRecordClue(currentTurnId(), null);
+    } else if (st.phase === "discuss" && ((S.secret.lockEndsAt && now >= S.secret.lockEndsAt) || now >= S.secret.discussEndsAt)) {
+      hostTally();
+    } else if (st.phase === "result" && g.guessing) {
+      if (now >= S.secret.guessEndsAt + TURN_GRACE_MS) hostResolveGuess(g.guessing.pid, null);
+    } else if (st.phase === "result" && now >= S.secret.resultEndsAt) {
+      hostContinue();
+    }
+  }
+  if (S.state.kick && now >= (S.kickEndsAt || 0)) hostCheckKick();
+  if (S.peer && !S.peer.destroyed && S.peer.disconnected && !S._reconnecting) {
+    S._reconnecting = true;
+    try { S.peer.reconnect(); } catch {}
+    setTimeout(() => { S._reconnecting = false; }, 4000);
+  }
+}
+
+// Another device became host while we were unreachable (e.g. phone was in the background).
+function hostDemote(){
+  toast("Someone else took over as host while you were away");
+  S.isHost = false;
+  try { S.peer.destroy(); } catch {}
+  S.peer = null;
+  startRecovery({ reason: "demoted" });
+}
+
+/* ===================== PLAYER ===================== */
+// Open the player side of a connection and wait (up to 6s) for the host's welcome.
+function connectAndAwaitWelcome(conn){
+  return new Promise(resolve => {
+    let done = false;
+    const finish = ok => {
+      if (done) return; done = true; clearTimeout(t); S.welcomeWaiter = null;
+      if (!ok && S.hostConn === conn) { S.hostConn = null; try { conn.close(); } catch {} }
+      resolve(ok);
+    };
+    const t = setTimeout(() => finish(false), 6000);
+    S.welcomeWaiter = finish;
+    clientSetupConn(conn);
+  });
+}
+function clientSetupConn(conn){
+  S.hostConn = conn;
+  S.hostLastHeard = Date.now();
+  conn.on("data", msg => { if (S.hostConn === conn) clientHandle(msg); });
+  const gone = () => {
+    if (S.hostConn !== conn) return;
+    if (S.welcomeWaiter) S.welcomeWaiter(false); else onHostLost();
+  };
+  conn.on("close", gone);
+  conn.on("error", gone);
+  send(conn, { t: "hello", clientId: S.clientId, name: S.name, emoji: S.emoji });
+}
+
+function clientHandle(msg){
+  if (!msg || typeof msg !== "object") return;
+  S.hostLastHeard = Date.now();
+  switch (msg.t) {
+    case "welcome":
+    case "state": {
+      const prevHost = S.state && S.state.hostId;
+      const prevPhase = S.state && S.state.phase;
+      const wasRecovering = S.recovering;
+      S.state = msg.state;
+      S.recovering = false;
+      if (S.state.phase === "lobby" || !S.state.game || (S.mySecret && S.mySecret.gameId !== S.state.game.id)) { S.mySecret = null; S.ghost = null; S.myVote = null; }
+      if (S.pendingSecret && S.state.game && S.pendingSecret.gameId === S.state.game.id) { S.mySecret = S.pendingSecret; S.pendingSecret = null; }
+      if (msg.t === "welcome") {
+        hideOverlay(); setUrlRoom(S.code);
+        if (wasRecovering && prevPhase && prevPhase !== "lobby" && S.state.phase === "lobby") toast("The host left, so that game ended. You're back in the lobby.", 4500);
+        else if (wasRecovering && !S.silentRejoin) toast("Reconnected");
+        S.silentRejoin = false;
+        if (S.welcomeWaiter) S.welcomeWaiter(true);
+      }
+      if (prevHost && prevHost !== S.state.hostId) {
+        const h = playerById(S.state.hostId);
+        if (h) toast(`${h.name} is now the host 👑`);
+      }
+      saveSession();
+      applyState();
+      break;
+    }
+    case "secret": {
+      if (!msg.secret) break;
+      if (S.state && S.state.game && msg.secret.gameId === S.state.game.id) { S.mySecret = msg.secret; applyState(); }
+      else S.pendingSecret = msg.secret; // arrived before the game state: keep it for a moment
+      break;
+    }
+    case "clueRejected": showClueErr(msg.reason || "That clue didn't work. Try another."); break;
+    case "voteOk": S.myVote = msg.target || null; applyState(); break;
+    case "ghostInit": S.ghost = { info: msg.info, log: (msg.log || []).slice() }; applyState(); break;
+    case "ghost": {
+      if (!S.ghost) S.ghost = { info: null, log: [] };
+      S.ghost.log.push(msg.msg); if (S.ghost.log.length > 100) S.ghost.log.shift();
+      applyState();
+      break;
+    }
+    case "notice": toast(msg.text, 4000); break;
+
+    case "ping": send(S.hostConn, { t: "pong" }); break;
+    case "reject": {
+      const reasons = {
+        name_taken: ["That name is already taken in this room. Pick another one.", "name"],
+        bad_name: ["Please enter a name.", "name"],
+        full: ["That room is full (12 players max).", "code"],
+        banned: ["You were removed from this room by a vote.", "code"],
+      };
+      const [text, field] = reasons[msg.reason] || ["Couldn't join that room.", "code"];
+      goHome(field === "name" ? { nameErr: text } : { codeErr: text });
+      break;
+    }
+    case "removed": {
+      const reasons = {
+        replaced: "You opened this game in another tab, so this tab was disconnected.",
+        kicked: "You were removed from this room by a vote.",
+        host_removed: "The host removed you from the room.",
+      };
+      goHome({ codeErr: reasons[msg.reason] || "You were removed from the room." });
+      break;
+    }
+    case "hostLeaving": {
+      S.leftHostId = S.state && S.state.hostId;
+      onHostLost();
+      break;
+    }
+  }
+}
+
+function clientTick(){
+  if (S.isHost || !S.hostConn || S.recovering) return;
+  if (Date.now() - S.hostLastHeard > SILENCE_MS) {
+    const c = S.hostConn; S.hostConn = null;
+    try { c.close(); } catch {}
+    onHostLost();
+  }
+}
+
+function onHostLost(){
+  if (S.leaving || S.recovering || S.isHost) return;
+  S.hostConn = null;
+  startRecovery({ reason: "lost" });
+}
+
+/*
+  Recovery: keep trying to reach whoever holds the room's id. If nobody answers, players take turns
+  (in join order) trying to claim the room id themselves; the first to succeed becomes the new host
+  and everyone else reconnects to them. The previous host, if it just refreshed, gets first try.
+*/
+async function startRecovery({ reason }){
+  if (S.recovering) return;
+  S.recovering = true;
+  S.hostConn = null;
+  const snap = S.state;
+  const oldHost = snap.hostId;
+  const leftHost = S.leftHostId; S.leftHostId = null;
+  const wasMeHost = oldHost === S.clientId && reason === "refresh";
+  const candidates = snap.players.filter(p => p.id !== oldHost && (p.connected || p.id === S.clientId));
+  const rank = wasMeHost ? -1 : Math.max(0, candidates.findIndex(p => p.id === S.clientId));
+  const start = Date.now();
+  const firstClaimAt = start + (wasMeHost ? 0 : (leftHost ? 1500 : 5000) + rank * 4000);
+  showOverlay(reason === "refresh" ? "Getting you back in…" : "Lost the host. Reconnecting…", "Hang tight, this usually takes a few seconds.");
+
+  while (S.recovering && !S.leaving) {
+    if (Date.now() - start > 90000) {
+      S.recovering = false;
+      showOverlay("Couldn't reconnect", "The room may have closed.",
+        `<div class="stack" style="margin-top:16px"><button class="btn" onclick="retryRecovery()">Try again</button><button class="btn ghost" onclick="leaveRoom()">Back to start</button></div>`, false);
+      return;
+    }
+    try {
+      await ensureClientPeer();
+      const conn = await attemptConnect(S.code);
+      if (!S.recovering) { if (conn) try { conn.close(); } catch {} return; }
+      if (conn) {
+        const ok = await connectAndAwaitWelcome(conn);
+        if (ok || !S.recovering) return;
+      }
+    } catch (e) {
+      $("ovSub").textContent = "Can't reach the connection server. Check your internet…";
+    }
+    if (Date.now() >= firstClaimAt) {
+      const { peer } = await claimRoomId(S.code);
+      if (!S.recovering) { if (peer) try { peer.destroy(); } catch {} return; }
+      if (peer) {
+        S.recovering = false;
+        const st = JSON.parse(JSON.stringify(snap));
+        st.hostId = S.clientId;
+        st.kick = null;
+        if (leftHost) st.players = st.players.filter(p => p.id !== leftHost);
+        const now = Date.now();
+        st.players.forEach(p => {
+          if (p.id === S.clientId) { p.connected = true; p.dcAt = null; }
+          else if (p.connected) { p.connected = false; p.dcAt = now; }
+        });
+        S.secret = null;
+        if (st.phase !== "lobby") {
+          const stored = store.get("sessionStorage", "owo.hostSecret");
+          if (oldHost === S.clientId && st.game && stored && stored.gameId === st.game.id) {
+            S.secret = stored; // the host just refreshed: carry on with the same game
+          } else {             // a new host can't know the secret words, so the game ends
+            st.phase = "lobby"; st.game = null;
+            st.players.forEach(p => { p.spectator = false; p.out = false; });
+            setTimeout(() => toast("The host left, so that game ended. You're back in the lobby.", 4500), 300);
+          }
+        }
+        becomeHost(peer, S.code, st);
+        if (oldHost !== S.clientId) toast("You're now the host 👑");
+        return;
+      }
+    }
+    await sleep(1500);
+  }
+}
+function retryRecovery(){ if (S.state) startRecovery({ reason: "lost" }); }
+
+/* ===================== actions ===================== */
+function rememberProfile(){ store.set("localStorage", "owo.profile", { name: S.name, emoji: S.emoji }); }
+
+function readHomeForm(){
+  S.name = cleanName($("name").value);
+  const ci = $("code"); if (ci) S.inviteCode = cleanCode(ci.value);
+  rememberProfile();
+}
+
+async function createRoom(){
+  readHomeForm();
+  if (!S.name) return goHome({ nameErr: "Enter a name first." });
+  showOverlay("Creating your room…");
+  for (let i = 0; i < 5; i++) {
+    const code = newCode();
+    const { peer, why } = await claimRoomId(code);
+    if (peer) {
+      const st = { code, hostId: S.clientId, phase: "lobby", banned: [], settings: cleanSettings(store.get("localStorage", "owo.settings")), game: null,
+        players: [{ id: S.clientId, name: S.name, emoji: S.emoji, color: COLORS[0], connected: true, dcAt: null }] };
+      if (S.peer) { try { S.peer.destroy(); } catch {} }
+      S.peer = null;
+      becomeHost(peer, code, st);
+      return;
+    }
+    if (why !== "unavailable-id") break;
+  }
+  hideOverlay();
+  goHome({ codeErr: "Couldn't reach the connection server. Check your internet and try again." });
+}
+
+async function joinRoom(){
+  readHomeForm();
+  const code = S.inviteCode;
+  if (!S.name) return goHome({ nameErr: "Enter a name first." });
+  if (code.length !== 4) return goHome({ codeErr: "Room codes are 4 letters." });
+  S.code = code; S.isHost = false;
+  showOverlay(`Joining room ${code}…`);
+  try { await ensureClientPeer(); }
+  catch { hideOverlay(); return goHome({ codeErr: "Couldn't reach the connection server. Check your internet and try again." }); }
+  for (let i = 0; i < 3; i++) {
+    const conn = await attemptConnect(code);
+    if (conn) {
+      const ok = await connectAndAwaitWelcome(conn);
+      if (ok) return;
+    }
+    if (!S.peer) return; // rejected (e.g. name taken) and already sent home
+    await sleep(800);
+  }
+  hideOverlay();
+  goHome({ codeErr: `Couldn't find room ${code}. Double-check the code, or the host may have closed it.` });
+}
+
+function leaveRoom(){
+  S.leaving = true; S.recovering = false; S.mySecret = null; S.secret = null;
+  wakeLockOff(); store.del("sessionStorage", "owo.hostSecret");
+  if (S.isHost) {
+    for (const c of S.conns.values()) send(c, { t: "hostLeaving" });
+  } else if (S.hostConn) {
+    send(S.hostConn, { t: "leave" });
+  }
+  const p = S.peer;
+  setTimeout(() => { try { p && p.destroy(); } catch {} }, 400);
+  S.peer = null; S.hostConn = null; S.isHost = false; S.state = null; S.conns = new Map();
+  clearSession(); setUrlRoom("");
+  S.inviteCode = "";
+  hideOverlay();
+  setTimeout(() => { S.leaving = false; }, 500);
+  goHome({});
+}
+
+function goHome({ nameErr = "", codeErr = "" }){
+  if (S.peer && !S.leaving) { try { S.peer.destroy(); } catch {} }
+  S.peer = null; S.hostConn = null; S.isHost = false; S.state = null; S.recovering = false;
+  clearSession();
+  S.homeError = nameErr; S.homeCodeError = codeErr;
+  hideOverlay();
+  render();
+}
+
+function hostRemove(cid){
+  const p = playerById(cid);
+  if (!S.isHost || !p || p.connected) return;
+  hostDropPlayer(cid, "host_removed", "removed");
+  toast(`Removed ${p.name}`);
+}
+
+async function copyInvite(){
+  const link = inviteLink(S.code);
+  let ok = false;
+  try { await navigator.clipboard.writeText(link); ok = true; } catch {}
+  if (!ok) {
+    const ta = document.createElement("textarea"); ta.value = link; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch {}
+    ta.remove();
+  }
+  toast(ok ? "Invite link copied! Paste it in Discord 🎉" : link, ok ? 2600 : 6000);
+}
+
+function startGame(){ hostStartGame(); }
+function setSetting(key, value){ if (S.isHost) action({ t: "settings", patch: { [key]: value } }); }
+function toggleCat(c){
+  const cur = S.state.settings.categories;
+  const next = cur.includes(c) ? cur.filter(x => x !== c) : cur.concat(c);
+  if (!next.length) return toast("Keep at least one category on.");
+  setSetting("categories", next);
+}
+
+
+// Send a game action to the host (or handle it right here if we are the host).
+const SELF_CONN = { open: true, _cid: null, send(m){ clientHandle(m); } };
+function action(msg){
+  if (S.isHost) { SELF_CONN._cid = S.clientId; hostHandle(SELF_CONN, msg); }
+  else send(S.hostConn, msg);
+}
+function tapReady(){ action({ t: "ready" }); }
+
+function showClueErr(text){ $("cErr").textContent = text; }
+function onDraft(){ $("cErr").textContent = ""; $("cCount").textContent = `${$("cInput").value.length}/${$("cInput").maxLength}`; }
+function sendClue(){
+  const st = S.state, g = st && st.game;
+  if (!g || st.phase !== "clues") return;
+  const [text, err] = validateClue($("cInput").value, S.mySecret, g.clues, st.settings.clueWords);
+  if (err) return showClueErr(err);
+  if (currentTurnId() !== S.clientId) return showClueErr("Not your turn yet. Your clue will be ready to send.");
+  S.autoSent = true;
+  action({ t: "clue", text });
+}
+
+// Buttons that need a second tap to confirm (no pop-up dialogs).
+function twoTap(key, fn){
+  if (S.confirm === key) { S.confirm = null; fn(); return; }
+  S.confirm = key; render();
+  setTimeout(() => { if (S.confirm === key) { S.confirm = null; render(); } }, 3000);
+}
+function endGameTap(){ twoTap("end", () => hostEndToLobby("The host ended the game.")); }
+function leaveTap(){ twoTap("leave", leaveRoom); }
+function castVote(target){
+  const st = S.state, g = st && st.game;
+  if (!g || st.phase !== "discuss" || !isAliveVoter(S.clientId)) return;
+  S.myVote = target; render();
+  action({ t: "vote", target });
+}
+function hostSkipTimer(){ action({ t: "skipTimer" }); }
+function hostContinueNow(){ action({ t: "continue" }); }
+function backToLobby(){ if (S.isHost) hostEndToLobby(null); }
+function canStartKick(id){
+  const st = S.state;
+  if (!st || st.kick || (st.kickUsed || []).includes(id)) return false;
+  if (st.phase === "lobby" || !st.game) return true;
+  return st.phase !== "over" && isAliveVoter(id);
+}
+function openKick(){ S.kickMenu = true; render(); }
+function closeKick(){ S.kickMenu = false; render(); }
+function startKick(id){ S.kickMenu = false; action({ t: "kickStart", target: id }); render(); }
+function kickVote(yes){ action({ t: "kickVote", yes }); }
+function sendFromComposer(){
+  const mode = S.composerMode;
+  if (mode === "clue") return sendClue();
+  if (mode === "guess") {
+    const text = $("cInput").value.replace(/\s+/g, " ").trim();
+    if (!text) return showClueErr("Type your guess first.");
+    $("cInput").value = ""; action({ t: "guess", text }); return;
+  }
+  const input = $("cInput"), text = input.value.replace(/\s+/g, " ").trim();
+  if (!text) return;
+  action({ t: mode === "ghost" ? "ghostChat" : "chat", text: text.slice(0, 150) });
+  input.value = ""; onDraft();
+}
+function toggleMute(){ Sound.muted = !Sound.muted; store.set("localStorage", "owo.muted", Sound.muted); render(); }
+function toggleHide(){ S.hideWord = !S.hideWord; store.set("localStorage", "owo.hideWord", S.hideWord); render(); }
+
+function launchConfetti(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = document.createElement("div"); box.id = "confetti";
+  const colors = ["#6C5CE7", "#FF6B6B", "#20BF6B", "#FDCB6E", "#2E86DE", "#E84393"];
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement("i");
+    c.style.left = Math.random() * 100 + "%";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (1.8 + Math.random() * 1.6) + "s";
+    c.style.animationDelay = (Math.random() * 0.6) + "s";
+    c.style.transform = `rotate(${Math.random() * 360}deg)`;
+    box.appendChild(c);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 4500);
+}
+
+/* ---------- applying a new state on this device ---------- */
+function applyState(){
+  const st = S.state, g = st && st.game;
+  if (g && g.timerLeftMs != null) {
+    S.deadline = Date.now() + g.timerLeftMs;
+    S.timerTotal = st.phase === "clues" ? st.settings.turnSec * 1000 : st.phase === "reveal" ? REVEAL_MS
+      : st.phase === "discuss" ? (g.locking ? LOCK_MS : st.settings.discussSec * 1000) : st.phase === "result" ? RESULT_MS : 0;
+  } else S.deadline = 0;
+  S.kickDeadline = st && st.kick ? Date.now() + st.kick.leftMs : 0;
+  const dkey = g && st.phase === "discuss" ? `${g.id}:${g.round}` : "";
+  if (dkey !== S.discussKey) { S.discussKey = dkey; if (dkey && !g.voted.includes(S.clientId)) S.myVote = null; }
+  if (g && st.phase === "over" && g.over && S.overKey !== g.id) {
+    S.overKey = g.id;
+    if (g.over.points[S.clientId]) { launchConfetti(); Sound.win(); }
+  }
+  const rkey = g && st.phase === "result" && g.result ? `${g.id}:${g.round}` : "";
+  if (rkey && rkey !== S.resultKey) { S.resultKey = rkey; if (g.result.outId) Sound.boom(); }
+  const key = g && st.phase === "clues" ? `${g.id}:${g.round}:${g.turn}` : "";
+  if (key !== S.turnKey) {
+    S.turnKey = key; S.autoSent = false; S.lastTickSec = null;
+    if (key && currentTurnId() === S.clientId && S.mySecret) {
+      Sound.yourTurn();
+      if (!matchMedia("(pointer: coarse)").matches) { try { $("cInput").focus({ preventScroll: true }); } catch {} }
+    }
+  }
+  if (S.isHost && g) wakeLockOn();
+  render(); updateComposer(); uiTick();
+}
+
+function composerMode(){
+  const st = S.state, g = st && st.game, meP = me();
+  if (!g || !meP || meP.spectator || st.phase === "over" || st.phase === "lobby") return null;
+  if (st.phase === "result" && g.guessing && g.guessing.pid === S.clientId) return "guess";
+  if (meP.out) return g.seated.includes(S.clientId) ? "ghost" : null;
+  if (st.phase === "clues" && S.mySecret && g.order.includes(S.clientId)) return "clue";
+  if (st.phase === "discuss") return "chat";
+  return null;
+}
+
+function updateComposer(){
+  const mode = composerMode(), el = $("composer"), input = $("cInput");
+  if (mode !== S.composerMode) { S.composerMode = mode; input.value = ""; $("cErr").textContent = ""; }
+  el.hidden = !mode;
+  document.body.classList.toggle("has-composer", !!mode);
+  if (!mode) return;
+  const st = S.state, g = st.game, btn = $("cSend"), hint = $("cHint");
+  input.maxLength = mode === "clue" || mode === "guess" ? 50 : 150;
+  if (mode === "clue") {
+    const myTurn = currentTurnId() === S.clientId;
+    const sent = g.clues.some(c => c.r === g.round && c.pid === S.clientId);
+    const words = st.settings.clueWords;
+    input.placeholder = sent ? "Clue sent ✓" : words === 1 ? "Your one-word clue" : words ? `Your clue (up to ${words} words)` : "Your clue";
+    input.disabled = sent;
+    btn.disabled = sent || !myTurn;
+    btn.textContent = "Send";
+    if (sent) { input.value = ""; $("cErr").textContent = ""; hint.textContent = "Clue sent ✓ Waiting for the others…"; }
+    else if (myTurn) hint.innerHTML = `<span class="go">Your turn! Send it now</span>`;
+    else {
+      const pos = g.order.indexOf(S.clientId) - g.turn;
+      hint.textContent = pos === 1 ? "You're next. Type ahead!" : `You're up in ${pos} turns. Type ahead!`;
+    }
+  } else if (mode === "guess") {
+    input.disabled = false; btn.disabled = false; btn.textContent = "Guess";
+    input.placeholder = "What's the real word?";
+    hint.innerHTML = `<span class="go">Last-chance guess! One try.</span>`;
+  } else {
+    input.disabled = false; btn.disabled = false; btn.textContent = "Send";
+    input.placeholder = mode === "ghost" ? "Ghost chat 👻" : "Discuss… who's sus?";
+    hint.textContent = mode === "ghost" ? "You're out. Only other ghosts can read this." : "Chat with everyone still in the game";
+  }
+  $("cCount").textContent = `${input.value.length}/${input.maxLength}`;
+}
+
+// Runs 4x a second: timers, last-3-seconds ticks, and auto-sending a typed clue when time runs out.
+function uiTick(){
+  const st = S.state, g = st && st.game;
+  const kleft = S.kickDeadline ? Math.max(0, S.kickDeadline - Date.now()) : 0;
+  document.querySelectorAll("[data-kicktimer]").forEach(el => { el.textContent = S.kickDeadline ? Math.ceil(kleft / 1000) + "s" : ""; });
+  if (!g) return;
+  const left = S.deadline ? Math.max(0, S.deadline - Date.now()) : 0;
+  document.querySelectorAll("[data-timer]").forEach(el => { el.textContent = S.deadline ? Math.ceil(left / 1000) + "s" : ""; });
+  const bar = $("tbar");
+  if (bar) bar.style.width = S.deadline && S.timerTotal ? Math.min(100, 100 * left / S.timerTotal) + "%" : "0%";
+  if (st.phase === "clues" && S.composerMode === "clue" && currentTurnId() === S.clientId && S.mySecret) {
+    const sec = Math.ceil(left / 1000);
+    if (sec >= 1 && sec <= 3 && S.lastTickSec !== sec) { S.lastTickSec = sec; Sound.tick(); }
+    if (S.deadline && left <= 450 && !S.autoSent) {
+      S.autoSent = true;
+      const [text] = validateClue($("cInput").value, S.mySecret, g.clues, st.settings.clueWords);
+      if (text) action({ t: "clue", text });
+    }
+  }
+}
+
+function pickEmoji(e){
+  S.emoji = cleanEmoji(e);
+  document.querySelectorAll(".emo").forEach(b => b.classList.toggle("on", b.dataset.e === S.emoji));
+  rememberProfile();
+}
+
+/* ===================== rendering ===================== */
+// Things animate the first time they appear, not on every screen update.
+const seenAnim = new Set();
+function animOnce(key){ if (seenAnim.has(key)) return ""; seenAnim.add(key); return "anim"; }
+// For longer animations: if the screen redraws mid-animation, carry on from the same point.
+const animStarts = {};
+function animClock(key, dur){
+  const now = Date.now(); if (!animStarts[key]) animStarts[key] = now;
+  const el = (now - animStarts[key]) / 1000;
+  return el < dur ? { cls: "play", style: `--el:${el.toFixed(2)}s` } : { cls: "", style: "" };
+}
+function render(){
+  const app = $("app");
+  const logs = {}; // keep chat scroll positions across updates
+  ["chatlog", "ghostlog"].forEach(id => { const el = $(id); if (el) logs[id] = { top: el.scrollTop, bottom: el.scrollHeight - el.scrollTop - el.clientHeight < 30 }; });
+  const keep = {}, active = document.activeElement;
+  app.querySelectorAll("input[id]").forEach(el => { keep[el.id] = el.value; });
+  const focus = active && active.id && app.contains(active) ? { id: active.id, a: active.selectionStart, b: active.selectionEnd } : null;
+  if (!S.state) app.innerHTML = renderHome();
+  else if (S.state.phase === "lobby") app.innerHTML = renderLobby();
+  else app.innerHTML = renderGame();
+  for (const [id, v] of Object.entries(keep)) { const el = $(id); if (el && el.type !== "checkbox" && id !== "code" && id !== "name") el.value = v; }
+  if (focus) { const el = $(focus.id); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(focus.a, focus.b); } catch {} } }
+
+  ["chatlog", "ghostlog"].forEach(id => { const el = $(id); if (!el) return; const prev = logs[id]; el.scrollTop = !prev || prev.bottom ? el.scrollHeight : prev.top; });
+  if (!S.state || !S.state.game) { $("composer").hidden = true; document.body.classList.remove("has-composer"); }
+}
+
+function nameOf(id){ const p = playerById(id); return p ? p.name : "?"; }
+
+function wordCard(sec, extraCls = ""){
+  const hard = sec.role === null, imp = sec.role === "imp";
+  const cls = hard ? "hard" : imp ? "imp" : "crew";
+  const pill = hard ? "🤫 Roles are secret" : imp ? "🕵️ You're the Imposter" : "🛡️ You're a Crewmate";
+  const label = imp ? "Your hint word" : "Your word";
+  let note = hard ? "Nobody knows their role. You might be the imposter!"
+    : imp ? "You don't know the real word. Blend in!" : "Prove you know it without giving it away.";
+  if (imp && sec.partners.length) note += `<br>Fellow imposter: <b>${sec.partners.map(id => esc(nameOf(id))).join(", ")}</b>`;
+  return `
+    <section class="card wordcard ${cls} ${extraCls}">
+      <div class="wc-top"><span class="rolepill">${pill}</span>
+        <button class="eye" onclick="toggleHide()">${S.hideWord ? "👁 Show" : "🙈 Hide"}</button></div>
+      <div class="wc-label">${label}</div>
+      <div class="wc-word ${S.hideWord ? "hidden" : ""}">${S.hideWord ? "• • • •" : esc(sec.word)}</div>
+      <div class="wc-note">${note}</div>
+    </section>`;
+}
+
+function kickButton(){
+  const st = S.state;
+  return st && canStartKick(S.clientId) && st.players.length >= 3 ? `<button class="iconbtn" title="Vote to kick" onclick="openKick()">⚠️</button>` : "";
+}
+function kickMenu(){
+  if (!S.kickMenu || !canStartKick(S.clientId)) return "";
+  const st = S.state;
+  const targets = st.players.filter(p => p.id !== S.clientId && p.connected);
+  return `<section class="card">
+    <h2>Vote to kick… <button class="linkbtn" style="margin-left:auto" onclick="closeKick()">Cancel</button></h2>
+    <p class="muted small" style="margin:0 0 10px">Starts a 20-second vote. More than half of the players still in must agree. Kicked players can't rejoin this room. You get one kick vote per game.</p>
+    <ul class="players">${targets.map(p => `<li class="player">${avatar(p)}<div class="pname" style="color:${p.color}">${esc(p.name)}</div>
+      <button class="btn sm" onclick="startKick('${p.id}')">Kick vote</button></li>`).join("")}</ul>
+  </section>`;
+}
+function kickBanner(){
+  const st = S.state, k = st && st.kick;
+  if (!k) return "";
+  const t = playerById(k.target), name = t ? esc(t.name) : "a player";
+  const mine = k.yes.includes(S.clientId) ? "You voted to kick." : k.no.includes(S.clientId) ? "You voted to keep them." : "";
+  const canVote = k.eligible.includes(S.clientId) && !mine;
+  let body;
+  if (k.target === S.clientId) body = `<div class="small" style="margin-top:6px">The others are voting on whether to kick you.</div>`;
+  else if (canVote) body = `<div class="row" style="margin-top:10px"><button class="btn sm" style="flex:1" onclick="kickVote(true)">Kick</button><button class="btn ghost sm" style="flex:1" onclick="kickVote(false)">Keep</button></div>`;
+  else body = mine ? `<div class="small muted" style="margin-top:6px">${mine}</div>` : "";
+  return `<section class="card kickcard"><div class="kh">⚠️ Vote to kick ${name}? <span class="timer sm" data-kicktimer></span></div>
+    <div class="muted small">${k.yes.length} kick · ${k.no.length} keep · needs ${k.need} to kick</div>${body}</section>`;
+}
+
+function chatLine(m){
+  const p = playerById(m.pid) || { name: "?", color: "#999" };
+  return `<div class="msg"><span class="mn" style="color:${p.color}">${esc(p.name)}:</span> ${esc(m.text)}</div>`;
+}
+function chatCard(){
+  const g = S.state.game;
+  const log = (g.chat || []).map(chatLine).join("") || `<div class="muted small">No messages yet. Who's sus?</div>`;
+  return `<section class="card"><div class="rhead">💬 Chat</div><div class="chatlog" id="chatlog">${log}</div></section>`;
+}
+function ghostPanel(){
+  const meP = me(), g = S.state.game;
+  if (!meP || !meP.out || meP.spectator || !S.ghost) return "";
+  const info = S.ghost.info;
+  const table = info ? `<div class="rhead">Everyone's words</div><ul class="clues">${g.seated.map(id => {
+      const p = playerById(id) || { name: "?", color: "#999", emoji: "" }, imp = info.roles[id] === "imp";
+      return `<li class="clue">${avatar(p)}<span class="cn" style="color:${p.color}">${esc(p.name)}</span><span class="ct">${esc(info.words[id])}</span>
+        <span class="pill ${imp ? "impp" : ""}">${imp ? "🕵️ imposter" : "crew"}</span></li>`;
+    }).join("")}</ul>`
+    : `<p class="muted small" style="margin:0">Hardcore: everyone's words are revealed at the end.</p>`;
+  const log = S.ghost.log.map(chatLine).join("") || `<div class="muted small">No ghost messages yet.</div>`;
+  return `<section class="card ghostcard"><h2>👻 Ghost room</h2>${table}
+    <div class="rhead" style="margin-top:12px">Ghost chat</div><div class="chatlog" id="ghostlog">${log}</div></section>`;
+}
+
+function turnCard(){
+  const st = S.state, cur = playerById(currentTurnId());
+  if (!cur) return "";
+  const mine = cur.id === S.clientId;
+  return `
+    <section class="card turnbox ${mine ? "mine" : ""}">
+      <div class="turncard">
+        ${avatar(cur)}
+        <div class="who">${mine ? "Your turn!" : `<span style="color:${cur.color}">${esc(cur.name)}</span>`}
+          <small>${mine ? "Send your clue below" : "is thinking of a clue…"}</small></div>
+        <div class="timer" data-timer></div>
+      </div>
+      <div class="tbar"><div id="tbar"></div></div>
+    </section>`;
+}
+function orderStrip(){
+  const g = S.state.game;
+  return `<section class="card"><div class="order">${g.order.map((id, i) => {
+    const p = playerById(id); if (!p) return "";
+    const cls = p.out ? "done" : i < g.turn ? "done" : i === g.turn ? "now" : "";
+    return `<div class="chip ${cls}">${avatar(p)}<span>${i < g.turn ? "✓ " : ""}${esc(p.name)}</span></div>`;
+  }).join("")}</div></section>`;
+}
+function board(){
+  const st = S.state, g = st.game;
+  let out = "";
+  for (let r = g.round; r >= 1; r--) {
+    const items = g.clues.filter(c => c.r === r).map(c => {
+      const p = playerById(c.pid) || { name: "?", color: "#999", emoji: "" };
+      return `<li class="clue ${animOnce("c:" + g.id + ":" + c.r + ":" + c.pid)}">${avatar(p)}<span class="cn" style="color:${p.color}">${esc(p.name)}</span>
+        <span class="ct ${c.text ? "" : "none"}">${c.text ? esc(c.text) : "(no clue)"}</span></li>`;
+    });
+    if (r === g.round && st.phase === "clues") {
+      const cur = playerById(currentTurnId());
+      if (cur) items.push(`<li class="clue">${avatar(cur)}<span class="cn" style="color:${cur.color}">${esc(cur.name)}</span><span class="ct typing">typing<span class="dots"></span></span></li>`);
+    }
+    if (!items.length) continue;
+    out += `<section class="card ${r < g.round ? "past" : ""}"><div class="rhead">Round ${r} clues</div><ul class="clues">${items.join("")}</ul></section>`;
+  }
+  return out;
+}
+
+function discussTimer(){
+  const g = S.state.game;
+  return `<section class="card turnbox ${g.locking ? "mine" : ""}">
+    <div class="turncard"><div class="bigicon">${g.locking ? "🔒" : "💬"}</div>
+      <div class="who">${g.locking ? "Locking in votes…" : "Discuss & vote"}<small>${g.locking ? "Last chance to change your vote" : "Ends early once everyone has voted"}</small></div>
+      <div class="timer" data-timer></div></div>
+    <div class="tbar"><div id="tbar"></div></div>
+    ${S.isHost && !g.locking ? `<button class="btn ghost sm" style="margin-top:10px" onclick="hostSkipTimer()">Skip timer</button>` : ""}
+  </section>`;
+}
+function voteCard(){
+  const g = S.state.game, canVote = isAliveVoter(S.clientId), alive = aliveIds();
+  const btns = alive.filter(id => id !== S.clientId).map(id => {
+    const p = playerById(id);
+    return `<button class="vbtn ${S.myVote === id ? "on" : ""}" ${canVote ? "" : "disabled"} onclick="castVote('${id}')">${avatar(p)}
+      <span class="vn">${esc(p.name)}</span>${g.voted.includes(id) ? `<i class="chk">✓</i>` : ""}</button>`;
+  }).join("");
+  const skip = `<button class="vbtn ${S.myVote === "skip" ? "on" : ""}" ${!canVote || g.skipBlocked ? "disabled" : ""} onclick="castVote('skip')">
+    <div class="av" style="background:#B8B0C9">⏭️</div><span class="vn">Skip</span></button>`;
+  const status = !canVote ? "" : g.voted.includes(S.clientId) ? "Vote in ✓ You can still change it." : "Tap who you think is the imposter.";
+  return `<section class="card">
+    <div class="vhead"><h2 style="margin:0">🗳️ Vote someone out</h2><span class="muted small">${g.voted.length}/${alive.length} voted</span></div>
+    ${status ? `<div class="muted small" style="margin:-4px 0 10px">${status}</div>` : ""}
+    <div class="vgrid">${btns}${skip}</div>
+    ${g.skipBlocked ? `<div class="muted small" style="margin-top:8px">Skip isn't allowed this round, because nobody left last round.</div>` : ""}
+  </section>`;
+}
+function sceneSVG(p, clock, calmEmoji){
+  const win = (x, y, lit) => `<rect x="${x - 1.5}" y="${y - 1.5}" width="19" height="21" rx="1.5" fill="#F3E6D3"/>
+    <rect x="${x}" y="${y}" width="16" height="18" fill="${lit ? "#FFE08A" : "url(#owoGlass)"}"/>
+    ${lit ? `<rect x="${x}" y="${y}" width="5" height="18" fill="#F7B6B6"/><rect x="${x + 11}" y="${y}" width="5" height="18" fill="#F7B6B6"/>` : `<path d="M${x + 3} ${y + 12}l7 -9" stroke="#fff" stroke-width="1.4" opacity=".6"/>`}
+    <path d="M${x + 8} ${y}V${y + 18}M${x} ${y + 9}H${x + 16}" stroke="#F3E6D3" stroke-width="1.6"/>
+    <rect x="${x - 2.5}" y="${y + 18.5}" width="21" height="2.6" rx="1" fill="#E2CDB2"/>`;
+  const fence = Array.from({ length: 21 }, (_, i) => { const x = 128 + i * 11; return `<path d="M${x} 172V153l3-4 3 4V172Z"/>`; }).join("");
+  const flower = (x, y, c) => `<path d="M${x} ${y}v7" stroke="#3E8E3A" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c}"/><circle cx="${x}" cy="${y}" r="1" fill="#FFE27A"/>`;
+  const tuft = (x, y) => `<path d="M${x} ${y}l1.5-5 1.5 5 1.5-6 1.5 6 1.5-4.5 1.5 4.5" stroke="#4A9A3F" stroke-width="1.2" fill="none" stroke-linejoin="round"/>`;
+  const star = (cx, cy) => `<path d="M${cx} ${cy - 4}l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3Z" fill="#FFD23F" stroke="#E0A800" stroke-width=".5"/>`;
+  const label = p ? `${esc(p.name)} gets fired out of a cannon` : "Nobody was voted out";
+  const projectile = p ? `
+    <g class="px"><g class="py"><g class="pb"><g class="pr">
+      <circle cx="111" cy="45" r="13" fill="${p.color}" stroke="#fff" stroke-width="2.5"/>
+      <text x="111" y="46" text-anchor="middle" dominant-baseline="central" font-size="${p.emoji ? 15 : 14}" font-weight="900" fill="#fff" font-family="Nunito,system-ui,sans-serif">${p.emoji || esc(p.name[0].toUpperCase())}</text>
+    </g></g></g></g>
+    <g class="dizzy"><g class="dz"><circle cx="292" cy="157" r="15" fill="none"/>${star(277, 157)}${star(307, 157)}${star(292, 150)}</g></g>` : "";
+  return `<div class="scene ${clock.cls}" style="${clock.style}"><svg viewBox="0 0 360 210" role="img" aria-label="${label}">
+  <defs>
+    <linearGradient id="owoSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FD3FF"/><stop offset="1" stop-color="#E4F5FF"/></linearGradient>
+    <linearGradient id="owoLawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8AD372"/><stop offset="1" stop-color="#5DAE4E"/></linearGradient>
+    <linearGradient id="owoBarrel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#666A85"/><stop offset=".45" stop-color="#34364A"/><stop offset="1" stop-color="#1C1D29"/></linearGradient>
+    <linearGradient id="owoGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D4EEFF"/><stop offset="1" stop-color="#7DB9E3"/></linearGradient>
+    <pattern id="owoBrick" width="12" height="8" patternUnits="userSpaceOnUse"><rect width="12" height="8" fill="#BA6750"/><path d="M0 .5H12M0 4.5H12M6 .5V4.5M.5 4.5V8M12 4.5V8" stroke="#9B4F3D" stroke-width=".9"/></pattern>
+  </defs>
+  <rect width="360" height="210" fill="url(#owoSky)"/>
+  <g class="sunrays" stroke="#FFD45C" stroke-width="2.5" stroke-linecap="round">
+    <path d="M326 12v-6M326 56v6M304 34h-6M348 34h6M310.4 18.4l-4.2-4.2M341.6 49.6l4.2 4.2M341.6 18.4l4.2-4.2M310.4 49.6l-4.2 4.2"/></g>
+  <circle cx="326" cy="34" r="15" fill="#FFD45C"/><circle cx="326" cy="34" r="10.5" fill="#FFE78F"/>
+  <g class="c1" fill="#fff"><circle cx="168" cy="34" r="9"/><circle cx="180" cy="28" r="12"/><circle cx="194" cy="34" r="9"/><rect x="168" y="33" width="26" height="10" rx="5"/></g>
+  <g class="c2" fill="#fff" opacity=".85"><circle cx="246" cy="66" r="6"/><circle cx="255" cy="61" r="8.5"/><circle cx="265" cy="66" r="6"/><rect x="246" y="65" width="19" height="7" rx="3.5"/></g>
+  <ellipse cx="200" cy="180" rx="130" ry="36" fill="#BCE5AB"/><ellipse cx="330" cy="182" rx="95" ry="32" fill="#A6DA94"/>
+  <rect x="337" y="136" width="5" height="26" fill="#8A5A3B"/><circle cx="339" cy="130" r="13" fill="#4FA34A"/><circle cx="330" cy="137" r="9" fill="#47984A"/><circle cx="349" cy="138" r="9" fill="#58AE52"/>
+  <rect x="173" y="146" width="4" height="18" fill="#8A5A3B"/><circle cx="175" cy="141" r="9" fill="#5BB055"/><circle cx="169" cy="146" r="6" fill="#4FA34A"/>
+  <g fill="#fff" stroke="#D8CFC0" stroke-width=".8"><rect x="126" y="156" width="234" height="3"/><rect x="126" y="165" width="234" height="3"/>${fence}</g>
+  <g class="birds"><g fill="#3D3D55"><ellipse cx="204" cy="146" rx="4.5" ry="3.2"/><circle cx="207.5" cy="143.5" r="2.2"/><ellipse cx="217" cy="146" rx="4.5" ry="3.2"/><circle cx="213.5" cy="143.5" r="2.2"/></g>
+    <path d="M209.6 143.6l2 .6-2 .7M211.4 143.6l-2 .6 2 .7" fill="#F5A623"/></g>
+  <g fill="#4CAF50"><circle cx="140" cy="170" r="8"/><circle cx="151" cy="166" r="9"/><circle cx="162" cy="171" r="7"/>
+    <circle cx="232" cy="170" r="7"/><circle cx="242" cy="167" r="8"/><circle cx="252" cy="171" r="6"/></g>
+  <g fill="#3F9644"><circle cx="146" cy="172" r="5"/><circle cx="238" cy="172" r="4.5"/><circle cx="320" cy="172" r="6"/></g>
+  <rect y="172" width="360" height="38" fill="url(#owoLawn)"/>
+  <ellipse cx="62" cy="176" rx="58" ry="4" fill="#4E9A43" opacity=".55"/>
+  <g fill="#D3CBBD"><ellipse cx="66" cy="182" rx="7" ry="2.6"/><ellipse cx="80" cy="189" rx="7.5" ry="2.8"/><ellipse cx="98" cy="196" rx="8" ry="3"/><ellipse cx="119" cy="202" rx="8.5" ry="3.1"/></g>
+  ${tuft(14, 196)}${tuft(140, 186)}${tuft(176, 203)}${tuft(214, 184)}${tuft(250, 200)}${tuft(330, 198)}${tuft(345, 182)}
+  ${flower(150, 196, "#FF6B8B")}${flower(160, 200, "#fff")}${flower(196, 191, "#B07CFF")}${flower(232, 199, "#FF6B6B")}${flower(342, 192, "#fff")}${flower(26, 186, "#FFB347")}
+  <g><ellipse cx="292" cy="190" rx="27" ry="7.6" fill="#E8505B"/><ellipse cx="292" cy="190" rx="19" ry="5.3" fill="#fff"/><ellipse cx="292" cy="190" rx="11" ry="3.1" fill="#E8505B"/><ellipse cx="292" cy="190" rx="4" ry="1.2" fill="#fff"/></g>
+  <g class="bldg">
+    <path d="M29 72l2-11M43 72l-2-11" stroke="#6F4A2E" stroke-width="2"/>
+    <polygon points="24,48 36,39 48,48" fill="#6F4A2E"/><rect x="26" y="48" width="20" height="14" rx="2" fill="#8B5E3C"/>
+    <path d="M26 52.5h20M26 57.5h20" stroke="#6F4A2E" stroke-width="1"/>
+    <rect x="20" y="78" width="82" height="98" fill="url(#owoBrick)"/>
+    <rect x="20" y="78" width="4" height="98" fill="#A55A45"/><rect x="98" y="78" width="4" height="98" fill="#A55A45"/>
+    <rect x="16" y="72" width="90" height="7" rx="1.5" fill="#8E4636"/><rect x="16" y="72" width="90" height="2" rx="1" fill="#D98A70"/>
+    ${win(28, 86, true)}${win(53, 86, false)}${win(78, 86, false)}${win(28, 110, false)}${win(53, 110, true)}${win(78, 110, false)}${win(28, 136, false)}${win(78, 136, true)}
+    <path d="M47 139h28l3 7H44Z" fill="#E8505B"/><path d="M53 139l-1.6 7M59 139v7M65 139v7M71 139l1.6 7" stroke="#fff" stroke-width="2.2"/>
+    <path d="M53 176V154a8 8 0 0 1 16 0V176Z" fill="#2F6B4F"/><circle cx="66" cy="166" r="1.2" fill="#FFD45C"/>
+    <rect x="49" y="175" width="24" height="3" rx="1" fill="#CFC5B6"/>
+    <path d="M66 64c-3-2-3-6-6-8" stroke="#5C3A1E" stroke-width="1.3" fill="none"/>
+    <circle class="spark" cx="60" cy="56" r="2.4" fill="#FFB020"/>
+    <g transform="rotate(-28 78 62)"><g class="barrel">
+      <rect x="66" y="56" width="46" height="12" rx="5" fill="url(#owoBarrel)"/>
+      <rect x="70" y="58" width="36" height="2" rx="1" fill="#fff" opacity=".25"/>
+      <rect x="81" y="55.5" width="3" height="13" rx="1" fill="#787C9B"/><rect x="95" y="55.5" width="3" height="13" rx="1" fill="#787C9B"/>
+      <rect x="109" y="54" width="6" height="16" rx="2" fill="#2A2B3A"/><circle cx="66" cy="62" r="4" fill="#2A2B3A"/>
+    </g></g>
+    <path d="M65 72H92L88 61H70Z" fill="#9C6B3E" stroke="#6B4423" stroke-width="1"/>
+    <circle cx="73" cy="67" r="6.5" fill="#6B4423" stroke="#4A2E17" stroke-width="1.2"/>
+    <path d="M73 61v12M67 67h12M68.8 62.8l8.4 8.4M77.2 62.8l-8.4 8.4" stroke="#C9A36A" stroke-width="1"/><circle cx="73" cy="67" r="1.7" fill="#C9A36A"/>
+  </g>
+  <g class="smoke" fill="#fff"><circle class="s1" cx="117" cy="42" r="7"/><circle class="s2" cx="121" cy="39" r="6"/><circle class="s3" cx="114" cy="37" r="5"/></g>
+  <path class="flash" d="M114 43l5-9 1 7 8-3-5 6 8 3-8 2 4 7-7-4-2 8-2-8-7 3 4-6-8-2 8-2Z" fill="#FFC93C" stroke="#FF8A00" stroke-width="1"/>
+  <g class="dust" fill="#EFE6D2"><ellipse class="d1" cx="292" cy="189" rx="11" ry="4"/><ellipse class="d2" cx="280" cy="188" rx="8" ry="3.2"/><ellipse class="d3" cx="305" cy="188" rx="8" ry="3.2"/></g>
+  <g class="bits" fill="#5DAE4E"><ellipse class="b1" cx="288" cy="187" rx="3" ry="1.2"/><ellipse class="b2" cx="296" cy="187" rx="3" ry="1.2"/><ellipse class="b3" cx="291" cy="186" rx="2.5" ry="1"/><ellipse class="b4" cx="299" cy="188" rx="2.5" ry="1"/></g>
+  ${calmEmoji ? `<text class="shrug" x="230" y="102" text-anchor="middle" dominant-baseline="central" font-size="44">${calmEmoji}</text>` : ""}
+  ${projectile}
+</svg></div>`;
+}
+
+function resultCard(noGuessCard){
+  const g = S.state.game, r = g.result;
+  if (!r) return "";
+  const p = r.outId ? playerById(r.outId) : null;
+  const clock = animClock("res:" + g.id + ":" + r.round, 3.4), play = clock.cls;
+  let scene, title, sub = "";
+  if (p) {
+    scene = sceneSVG(p, clock);
+    title = `${esc(p.name)} was voted out!`;
+    if (r.role) sub = r.role === "imp" ? `${esc(p.name)} was an <b>Imposter</b>! 🕵️` : `${esc(p.name)} was a <b>Crewmate</b>. 😬`;
+  } else {
+    scene = sceneSVG(null, clock, r.reason === "skip" ? "⏭️" : r.reason === "tie" ? "🤝" : "🤷");
+    title = r.reason === "skip" ? "The group skipped" : r.reason === "tie" ? "It's a tie! Nobody leaves" : "Nobody voted";
+    sub = "Skip won't be available next round.";
+  }
+  const pseudo = t => t === "skip" ? { name: "Skip", color: "#8A8399", emoji: "⏭️" } : (playerById(t) || { name: "?", color: "#999", emoji: "" });
+  let rows = "";
+  if (r.ballots) {
+    const by = {};
+    for (const [v, t] of Object.entries(r.ballots)) (by[t] = by[t] || []).push(v);
+    rows = Object.keys(by).sort((a, b) => by[b].length - by[a].length).map(t => {
+      const tp = pseudo(t);
+      const chips = by[t].map(v => { const vp = playerById(v); return vp ? `<span class="vchip" style="background:${vp.color}" title="${esc(vp.name)}">${vp.emoji || esc(vp.name[0].toUpperCase())}</span>` : ""; }).join("");
+      return `<li class="clue">${avatar(tp)}<span class="cn" style="color:${tp.color}">${esc(tp.name)}</span><span class="voters">${chips}</span><b>${by[t].length}</b></li>`;
+    }).join("");
+  } else {
+    rows = Object.entries(r.counts).sort((a, b) => b[1] - a[1]).map(([t, c]) => {
+      const tp = pseudo(t); return `<li class="clue">${avatar(tp)}<span class="cn" style="color:${tp.color}">${esc(tp.name)}</span><span class="ct"></span><b>${c}</b></li>`;
+    }).join("") + (r.skip ? `<li class="clue">${avatar(pseudo("skip"))}<span class="cn">Skip</span><span class="ct"></span><b>${r.skip}</b></li>` : "");
+  }
+  return `<section class="card result">${scene}
+    <h2 class="rtitle ${play}" style="${clock.style}">${title}</h2>${sub ? `<p class="rsub ${play}" style="${clock.style}">${sub}</p>` : ""}
+    ${rows ? `<div class="rhead" style="margin-top:14px">${r.ballots ? "Who voted for whom" : "Votes"}</div><ul class="clues">${rows}</ul>` : ""}
+    ${g.guessing ? "" : `<div class="hint">Continuing in <span data-timer></span></div>
+    ${S.isHost ? `<button class="btn" style="margin-top:12px" onclick="hostContinueNow()">Continue</button>` : ""}`}
+  </section>${noGuessCard ? "" : guessCard()}`;
+}
+function guessCard(){
+  const g = S.state.game;
+  if (!g.guessing) return "";
+  const p = playerById(g.guessing.pid), mine = g.guessing.pid === S.clientId, sec = S.mySecret;
+  let text;
+  if (!mine) text = `<b>${esc(p ? p.name : "?")}</b> gets a last-chance guess at the real word…`;
+  else if (sec && sec.role === "imp") text = `Last chance! Guess the real word below. Get it right and the imposters still win.`;
+  else text = `Surprise: you were the imposter! 🕵️ Guess the real word below. Get it right and you still win.`;
+  return `<section class="card guessbox"><div class="big">🎯</div><div style="font-weight:900;margin:4px 0 6px">${text}</div>
+    <div class="timer" style="text-align:center" data-timer></div></section>`;
+}
+function scoresCard(points){
+  const sc = S.state.scores || {};
+  const rows = Object.entries(sc).sort((a, b) => b[1].pts - a[1].pts);
+  if (!rows.length) return "";
+  const medal = ["🥇", "🥈", "🥉"];
+  return `<section class="card"><div class="rhead">🏆 Tonight's scores</div>${rows.map(([id, r]) => {
+    const rank = rows.filter(x => x[1].pts > r.pts).length; // ties share a place
+    const place = r.pts > 0 ? (medal[rank] || rank + 1) : "·";
+    const live = playerById(id) || r;
+    const plus = points && points[id] ? `<span class="plus">+${points[id]}</span>` : "";
+    return `<div class="score"><span class="rank">${place}</span>${avatar({ name: live.name, color: live.color, emoji: live.emoji })}
+      <span class="sn" style="color:${live.color}">${esc(live.name)}${id === S.clientId ? ` <span class="tag">(you)</span>` : ""}</span>${plus}<span class="pts">${r.pts}</span></div>`;
+  }).join("")}<div class="hint">+1 for each winner, +2 for a winning imposter. Resets when the room closes.</div></section>`;
+}
+
+function overScreen(){
+  const st = S.state, g = st.game, o = g.over, crewWin = o.winner === "crew";
+  const imps = g.seated.filter(id => o.roles[id] === "imp");
+  const reasons = {
+    caught: imps.length > 1 ? "Every imposter was voted out." : "The imposter was voted out.",
+    outnumber: "The imposters now equal or outnumber the crew.",
+    safety: "The imposters survived until the round limit.",
+    guess: o.guess ? `${esc(nameOf(o.guess.pid))} guessed the real word: “${esc(o.guess.text)}”` : "",
+  };
+  const played = g.seated.includes(S.clientId), myPts = o.points[S.clientId] || 0;
+  const personal = !played ? "" : myPts ? `🎉 You won! +${myPts} point${myPts > 1 ? "s" : ""}` : "😔 Better luck next game";
+  const winner = `<section class="card winner ${crewWin ? "crew" : "imp"}">
+      <div class="trophy">${crewWin ? "🛡️" : "🕵️"}</div>
+      <h2>${crewWin ? "Crew wins!" : imps.length > 1 ? "Imposters win!" : "Imposter wins!"}</h2>
+      <div class="why">${reasons[o.reason] || ""}</div>
+      ${personal ? `<div class="me">${personal}</div>` : ""}
+    </section>`;
+  const pairs = `<section class="card"><div class="rhead">The words</div><div class="pairs">
+      <div class="pairbox"><div class="who">🛡️ Real word · ${esc(o.category || "")}${o.hard ? " · 🔥 hard" : ""}</div><div class="wc-word">${esc(o.real)}</div></div>
+      ${imps.map(id => `<div class="pairbox imp"><div class="who">🕵️ ${esc(nameOf(id))}'s hint</div><div class="wc-word">${esc(o.words[id])}</div></div>`).join("")}
+    </div></section>`;
+  const outRound = id => { const r = g.results.find(x => x.outId === id); return r ? `voted out in round ${r.round}` : (playerById(id) && playerById(id).out ? "left the game" : "made it to the end"); };
+  const roles = `<section class="card"><div class="rhead">Everyone's roles</div><ul class="clues">${g.seated.map(id => {
+      const p = playerById(id) || { name: nameOf(id), color: "#999", emoji: "" }, imp = o.roles[id] === "imp";
+      return `<li class="clue rolerow">${avatar(p)}<span class="cn" style="color:${p.color}">${esc(p.name)}</span>
+        <span class="ct">${esc(o.words[id])}<br><span class="tag">${outRound(id)}</span></span>
+        <span class="pill ${imp ? "impp" : ""}">${imp ? "🕵️ imposter" : "🛡️ crew"}</span></li>`;
+    }).join("")}</ul></section>`;
+  const chipsFor = ids => ids.map(v => { const vp = playerById(v); return vp ? `<span class="vchip" style="background:${vp.color}" title="${esc(vp.name)}">${vp.emoji || esc(vp.name[0].toUpperCase())}</span>` : ""; }).join("");
+  let replay = "";
+  for (let r = 1; r <= g.round; r++) {
+    const clues = g.clues.filter(c => c.r === r).map(c => {
+      const p = playerById(c.pid) || { name: "?", color: "#999", emoji: "" };
+      const imp = o.roles[c.pid] === "imp";
+      return `<li class="clue">${avatar(p)}<span class="cn" style="color:${p.color}">${esc(p.name)}</span>
+        <span class="ct ${c.text ? "" : "none"}">${c.text ? esc(c.text) : "(no clue)"}</span>${imp ? `<span class="pill impp">🕵️</span>` : ""}</li>`;
+    }).join("");
+    const res = g.results.find(x => x.round === r);
+    let vote = "";
+    if (res) {
+      if (res.outId) vote = `🗳️ Voted out: <b style="color:${(playerById(res.outId) || {}).color || "inherit"}">${esc(nameOf(res.outId))}</b> (${o.roles[res.outId] === "imp" ? "imposter" : "crewmate"})`;
+      else vote = res.reason === "tie" ? "🤝 Tie, nobody left" : res.reason === "skip" ? "⏭️ The group skipped" : "🤷 Nobody voted";
+      if (res.ballots) {
+        const by = {}; for (const [v, t] of Object.entries(res.ballots)) (by[t] = by[t] || []).push(v);
+        vote += `</div>` + Object.keys(by).sort((a, b) => by[b].length - by[a].length).map(t =>
+          `<div class="vline" style="margin-top:4px">${chipsFor(by[t])}<span class="tag">voted ${t === "skip" ? "to skip" : "for " + esc(nameOf(t))}</span></div>`).join("") + `<div>`;
+      }
+    }
+    const gs = (o.guesses || []).filter(x => x.round === r).map(x =>
+      `<div class="vline">🎯 ${esc(nameOf(x.pid))} guessed “${esc(x.text || "nothing")}” ${x.imp ? (x.right ? "✅" : "❌") : `<span class="tag">(crewmate, didn't count)</span>`}</div>`).join("");
+    replay += `<div class="rnd"><div class="rhead">Round ${r}</div><ul class="clues">${clues}</ul>${vote ? `<div class="vline">${vote}</div>` : ""}${gs}</div>`;
+  }
+  const replayCard = replay ? `<section class="card replay"><div class="rhead" style="font-size:15px;color:var(--ink)">📼 Replay</div>${replay}</section>` : "";
+  const again = `<section class="card">${S.isHost
+      ? `<button class="btn mint" onclick="backToLobby()">Play again</button><div class="hint">Everyone goes back to the lobby with the same settings.</div>`
+      : `<div class="waiting">Waiting for ${esc(nameOf(st.hostId))} to start another game<span class="dots"></span></div>`}</section>`;
+  return winner + again + pairs + scoresCard(o.points) + roles + replayCard;
+}
+
+function renderGame(){
+  const st = S.state, g = st.game, meP = me(), sec = S.mySecret;
+  const watching = !meP || meP.spectator;
+  const leaveBtn = S.isHost
+    ? (st.phase === "over" ? "" : `<button class="linkbtn ${S.confirm === "end" ? "warn" : ""}" onclick="endGameTap()">${S.confirm === "end" ? "Tap again to end" : "End game"}</button>`)
+    : `<button class="linkbtn ${S.confirm === "leave" ? "warn" : ""}" onclick="leaveTap()">${S.confirm === "leave" ? "Tap again to leave" : "Leave"}</button>`;
+  const title = st.phase === "over" ? "Game over" : g.round ? `Round ${g.round} <span class="muted small">· max ${g.maxRounds}</span>` : "Get ready!";
+  const top = `<div class="topbar"><div class="roundtag">${title}</div>
+    <div class="topactions">${kickButton()}<button class="iconbtn" onclick="toggleMute()" title="Sound">${Sound.muted ? "🔇" : "🔊"}</button>${leaveBtn}</div></div>`;
+  const spectators = st.players.filter(p => p.spectator);
+  const watchers = spectators.length ? `<div class="watchers">👀 Watching: ${spectators.map(p => esc(p.name)).join(", ")}</div>` : "";
+  let banner = "";
+  if (st.phase !== "over") {
+    if (watching) banner = `<section class="card banner">👀 You're watching this game. You'll be dealt in next game.</section>`;
+    else if (meP.out && !(g.guessing && g.guessing.pid === S.clientId)) banner = `<section class="card banner">👻 You're out, so you can't talk in the main chat. You can chat with the other ghosts${g.mode !== "hardcore" ? " and see everyone's words" : ""}.</section>`;
+  }
+  const head = top + frameNotice() + kickMenu() + kickBanner() + banner;
+
+  if (st.phase === "reveal") {
+    const need = g.seated.filter(id => !isOut(id));
+    const waiting = need.filter(id => !g.ready.includes(id)).length;
+    let body;
+    if (sec && !watching) {
+      const done = g.ready.includes(S.clientId);
+      body = `<div class="reveal">${wordCard(sec, animOnce("reveal:" + g.id) ? "flip" : "")}</div>
+        <div class="readyrow">${done
+          ? `<button class="btn ghost" disabled>Waiting for ${waiting} more…</button>`
+          : `<button class="btn mint" onclick="tapReady()">Got it!</button>`}</div>`;
+    } else {
+      body = `<section class="card"><div class="waiting">${watching ? "Words are being dealt" : "Dealing your word"}<span class="dots"></span></div></section>`;
+    }
+    return `<main class="wrap">${head}${body}
+      <div class="hint">Round 1 starts when everyone's ready, or in <span data-timer></span></div>${watchers}</main>`;
+  }
+  if (st.phase === "over") return `<main class="wrap">${head}${overScreen()}</main>`;
+
+  const ghost = ghostPanel();
+  if (st.phase === "clues") {
+    const card = sec && !watching && !meP.out ? wordCard(sec) : "";
+    return `<main class="wrap">${head}${card}${turnCard()}${orderStrip()}${ghost}${board()}${watchers}</main>`;
+  }
+  // discussion / results: one column on phones, two on wide screens
+  const card = sec && !watching && !meP.out ? wordCard(sec, "compact") : "";
+  const guessingMe = st.phase === "result" && g.guessing && g.guessing.pid === S.clientId;
+  const left = st.phase === "discuss" ? discussTimer() + voteCard() + chatCard()
+    : guessingMe ? guessCard() + resultCard(true) + chatCard() : resultCard() + chatCard();
+  return `<main class="wrap wide"><div class="full">${head}${card}</div>
+    <div class="col">${left}${ghost}</div><div class="col">${board()}${watchers}</div></main>`;
+}
+
+function avatar(p){
+  return `<div class="av" style="background:${p.color}">${p.emoji ? p.emoji : esc(p.name[0].toUpperCase())}</div>`;
+}
+
+function renderHome(){
+  const invited = !!S.inviteCode && S.inviteCodeFromLink;
+  const emo = [`<button class="emo none ${S.emoji ? "" : "on"}" data-e="" onclick="pickEmoji('')">none</button>`]
+    .concat(EMOJIS.map(e => `<button class="emo ${S.emoji === e ? "on" : ""}" data-e="${e}" onclick="pickEmoji('${e}')">${e}</button>`)).join("");
+  const joinBlock = `
+      <label for="code">Room code</label>
+      <div class="row">
+        <input id="code" class="input code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"
+          value="${esc(S.inviteCode)}" placeholder="ABCD" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z]/g,'')">
+        <button class="btn ${invited ? "" : "ghost"}" style="width:auto;padding:0 22px" onclick="joinRoom()">Join</button>
+      </div>
+      <div class="err">${esc(S.homeCodeError)}</div>`;
+  return `
+  <main class="wrap">
+    <header class="brand">
+      <div class="logo"><span class="tile">Odd</span><span class="tile">Word</span><span class="tile odd">Out</span></div>
+      <p class="tag">One of you doesn't know the word. <span class="owo">OwO</span></p>
+    </header>
+    ${frameNotice()}
+    <section class="card stack">
+      <div>
+        <label for="name">Your name</label>
+        <input id="name" class="input" maxlength="16" autocomplete="nickname" placeholder="e.g. Sam" value="${esc(S.name)}"
+          onkeydown="if(event.key==='Enter'){${invited ? "joinRoom()" : "createRoom()"}}">
+        <div class="err">${esc(S.homeError)}</div>
+      </div>
+      <div>
+        <label>Avatar <span class="muted small">(optional)</span></label>
+        <div class="emojis">${emo}</div>
+      </div>
+    </section>
+    <section class="card">
+      ${invited ? `
+        <h2>You're invited! 🎉</h2>
+        ${joinBlock}
+        <div class="divider">or</div>
+        <button class="btn ghost" onclick="createRoom()">Create a new room instead</button>
+      ` : `
+        <button class="btn" onclick="createRoom()">Create a room</button>
+        <div class="divider">or join a friend</div>
+        ${joinBlock}
+      `}
+    </section>
+    <footer>Odd Word Out</footer>
+  </main>`;
+}
+
+function renderLobby(){
+  const st = S.state;
+  const host = playerById(st.hostId);
+  const connected = st.players.filter(p => p.connected).length;
+  const list = st.players.map(p => `
+    <li class="player ${p.connected ? "" : "off"} ${animOnce("p:" + p.id)}">
+      ${avatar(p)}
+      <div class="pname" style="color:${p.color}">${esc(p.name)}</div>
+      ${p.id === st.hostId ? `<span class="pill host">👑 host</span>` : ""}
+      ${p.id === S.clientId ? `<span class="pill you">you</span>` : ""}
+      ${!p.connected ? `<span class="pill">reconnecting…</span>` : ""}
+      ${!p.connected && S.isHost ? `<button class="btn ghost sm" onclick="hostRemove('${esc(p.id)}')">Remove</button>` : ""}
+    </li>`).join("");
+  const startBlock = S.isHost ? `
+      <button class="btn mint" ${connected < MIN_PLAYERS ? "disabled" : ""} onclick="startGame()">Start game</button>
+      <div class="hint">${connected < MIN_PLAYERS ? `Need at least ${MIN_PLAYERS} players to start (${connected}/${MIN_PLAYERS})` : "Everyone's here? Let's go!"}</div>
+      <div class="hint">Tip: keep this tab open and in front while hosting. On phones, switching apps can pause the room.</div>`
+    : `<div class="waiting">Waiting for ${esc(host ? host.name : "the host")} to start<span class="dots"></span></div>`;
+  return `
+  <main class="wrap">
+    <div class="topbar">
+      <div class="mini"><span class="badge">OWO</span> Odd Word Out</div>
+      <div class="topactions">${kickButton()}<button class="linkbtn" onclick="leaveRoom()">Leave</button></div>
+    </div>
+    ${kickMenu()}${kickBanner()}
+    ${frameNotice()}
+    <section class="card codecard">
+      <div class="muted small">ROOM CODE</div>
+      <div class="bigcode">${esc(st.code)}</div>
+      <button class="btn ghost" onclick="copyInvite()">🔗 Copy invite link</button>
+    </section>
+    <section class="card">
+      <h2>Players <span class="count">${st.players.length}/${MAX_PLAYERS}</span></h2>
+      <ul class="players">${list}</ul>
+    </section>
+    <section class="card">${startBlock}</section>
+    ${settingsCard()}
+    ${scoresCard(null)}
+    <footer>Odd Word Out</footer>
+  </main>`;
+}
+
+function settingsCard(){
+  const st = S.state, s = st.settings, host = S.isHost, dis = host ? "" : "disabled";
+  const connected = st.players.filter(p => p.connected).length, hard = s.mode === "hardcore";
+  const seg = (key, opts) => `<div class="seg">${opts.map(([v, label, off]) =>
+    `<button class="${s[key] === v ? "on" : ""}" ${dis || off ? "disabled" : ""} onclick='setSetting("${key}", ${JSON.stringify(v)})'>${label}</button>`).join("")}</div>`;
+  const stepper = (key, min, max, step, fmt) => `<div class="stepper">
+    <button ${dis || s[key] <= min ? "disabled" : ""} onclick="setSetting('${key}', ${s[key] - step})" aria-label="Less">−</button>
+    <span>${fmt(s[key])}</span>
+    <button ${dis || s[key] >= max ? "disabled" : ""} onclick="setSetting('${key}', ${s[key] + step})" aria-label="More">+</button></div>`;
+  const toggle = (key, off) => `<button class="tgl ${s[key] && !off ? "on" : ""}" ${dis || off ? "disabled" : ""} onclick="setSetting('${key}', ${!s[key]})" aria-label="${key}"><span></span></button>`;
+  const secs = v => v < 60 ? `${v}s` : v % 60 ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}` : `${v / 60} min`;
+  const words = { 0: "any length", 1: "1-word", 2: "2-word", 3: "3-word" }[s.clueWords];
+  const level = { easy: "easy words", mixed: "mixed words", hard: "hard words" }[s.difficulty];
+  const summary = `${hard ? "Hardcore" : "Normal"} · ${s.imposters} imposter${s.imposters > 1 ? "s" : ""} · ${s.turnSec}s turns · ${secs(s.discussSec)} talk · ${words} clues · ${level}`;
+  const open = S.settingsOpen === undefined ? host : S.settingsOpen; // open for the host at first
+  return `<section class="card"><details class="settings" ${open ? "open" : ""} ontoggle="S.settingsOpen = this.open">
+    <summary>⚙️ Game settings <span class="chev">›</span></summary>
+    <div class="sumline">${summary}${host ? "" : " · only the host can change these"}</div>
+    <div style="margin-top:6px">
+    <div class="srow"><div><b>Mode</b><small>${hard ? "Nobody is told their role. You might be the imposter!" : "Everyone knows if they're crew or the imposter."}</small></div>
+      ${seg("mode", [["normal", "Normal"], ["hardcore", "Hardcore"]])}</div>
+    <div class="srow"><div><b>Imposters</b><small>${connected < 6 ? "2 imposters needs 6+ players" : "&nbsp;"}</small></div>
+      ${seg("imposters", [[1, "1"], [2, "2", connected < 6]])}</div>
+    <div class="srow"><div><b>Time per clue</b></div>${stepper("turnSec", 5, 30, 5, secs)}</div>
+    <div class="srow"><div><b>Discussion time</b></div>${stepper("discussSec", 30, 180, 15, secs)}</div>
+    <div class="srow"><div><b>Word difficulty</b><small>${{ easy: "Only well-known words", mixed: "Easy and hard words", hard: "Only trickier, more niche words" }[s.difficulty]}</small></div>
+      ${seg("difficulty", [["easy", "Easy"], ["mixed", "Mixed"], ["hard", "Hard"]])}</div>
+    <div class="srow"><div><b>Clue length</b><small>Max 50 characters</small></div>
+      ${seg("clueWords", [[1, "1 word"], [2, "2"], [3, "3"], [0, "Any"]])}</div>
+    <div class="srow"><div><b>Votes</b><small>${s.votes === "shown" ? "Shows who voted for whom" : "Only shows the totals"}</small></div>
+      ${seg("votes", [["shown", "Shown"], ["hidden", "Hidden"]])}</div>
+    <div class="srow"><div><b>Reveal role when voted out</b><small>${hard ? "Always hidden in Hardcore" : "Says if they were crew or imposter"}</small></div>${toggle("revealRole", hard)}</div>
+    <div class="srow"><div><b>Last-chance guess</b><small>A voted-out imposter can guess the word to win</small></div>${toggle("lastGuess")}</div>
+    <div class="srow" style="display:block"><div style="display:flex;align-items:center;gap:8px"><b>Word categories</b>
+        <span class="muted small" style="margin-left:auto">${s.categories.length}/${ALL_CATS.length}</span>
+        ${host ? `<button class="linkbtn small" style="padding:2px 4px" onclick="setSetting('categories', ALL_CATS.slice())">All</button>` : ""}</div>
+      <div class="cats">${ALL_CATS.map(c => `<button class="chip2 ${s.categories.includes(c) ? "on" : ""}" ${dis} onclick="toggleCat('${esc(c)}')">${esc(c)}</button>`).join("")}</div></div>
+    </div>
+  </details></section>`;
+}
+
+/* ===================== boot ===================== */
+setInterval(() => {
+  hostTick(); clientTick();
+  if (S.state && (S.isHost || S.hostConn)) store.set("localStorage", "owo.active", { code: S.code, name: S.name, at: Date.now() });
+}, 1000);
+setInterval(uiTick, 250);
+document.addEventListener("pointerdown", () => Sound.unlock(), true);
+document.addEventListener("keydown", () => Sound.unlock(), true);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) { hostTick(); clientTick(); if (S.isHost && S.state && S.state.game) wakeLockOn(); }
+});
+window.addEventListener("pagehide", e => { if (!e.persisted && S.peer) { try { S.peer.destroy(); } catch {} } });
+window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+
+(function boot(){
+  if (typeof Peer === "undefined") {
+    $("app").innerHTML = `<main class="wrap"><section class="card"><h2>Couldn't load the game</h2><p class="muted">A required file didn't load. Check your internet connection and refresh the page.</p></section></main>`;
+    return;
+  }
+  const urlRoom = cleanCode(new URLSearchParams(location.search).get("room"));
+  const sess = store.get("sessionStorage", "owo.session");
+  if (sess && sess.snapshot && (!urlRoom || urlRoom === sess.code)) {
+    // Refreshed mid-room: slip back into the same seat.
+    S.code = sess.code; S.name = sess.name; S.emoji = cleanEmoji(sess.emoji);
+    S.state = sess.snapshot; S.isHost = false;
+    render();
+    startRecovery({ reason: "refresh" });
+    return;
+  }
+  if (urlRoom) {
+    S.inviteCode = urlRoom; S.inviteCodeFromLink = true;
+    const act = store.get("localStorage", "owo.active");
+    if (act && act.code === urlRoom && act.name && S.name.toLowerCase() === act.name.toLowerCase() && Date.now() - act.at < 15000) S.name = "";
+  }
+  render();
+})();
+</script>
+</body>
+</html>
